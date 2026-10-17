@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 # pkla.py
-# Version 2026.04.14+
+# Version 2026.10.17+
 # by Jason Summers
 #
 # A script to parse a PKLITE-compressed DOS EXE or COM file, and
@@ -1111,7 +1111,13 @@ def pkl_fingerprint_100_to_105(ctx):
         if ctx.large_compression.val and (not ctx.extra_compression.val):
             x = getbyte(ctx, ctx.copier.pos.val+17)
             if x==0x22:
-                ctx.createdby.set(prod+'1.00')
+                x2 = getbyte(ctx, ctx.decompr.pos.val+25)
+                if x2==0x76:
+                    # Large mode beta900904 files can be distinguished from
+                    # v1.00. Small mode files usually cannot.
+                    ctx.createdby.set(prod+'1.00beta900904')
+                else:
+                    ctx.createdby.set(prod+'1.00')
             elif x==0x23:
                 ctx.createdby.set(prod+'1.03')
 
