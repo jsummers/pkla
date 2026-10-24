@@ -642,8 +642,11 @@ def pks_read_main2(ctx, inf):
         ctx.codeend = 512 * (e_cp-1) + e_cblp
 
     if ctx.codeend > ctx.file_size:
+        ctx.codesize = ctx.file_size - ctx.codestart
         ctx.errmsg = "Truncated EXE file"
         return
+
+    ctx.codesize = ctx.codeend - ctx.codestart
 
     inf.seek(ctx.codestart, 0);
     ctx.codeimage = bytearray(inf.read(ctx.codeend-ctx.codestart))
@@ -657,11 +660,11 @@ def pks_read_main(ctx):
 def pks_fingerprint(ctx):
     print(ctx.pfx+'code start:', ctx.codestart)
     print(ctx.pfx+'code end:', ctx.codeend)
-    codelen = ctx.codeend - ctx.codestart
-    if codelen > default_nbytes_to_fingerprint:
+    print(ctx.pfx+'code size:', ctx.codesize)
+    if ctx.codesize > default_nbytes_to_fingerprint:
         nbytes_to_fingerprint = default_nbytes_to_fingerprint
     else:
-        nbytes_to_fingerprint = codelen
+        nbytes_to_fingerprint = ctx.codesize
 
     # In real PKWARE files, after PKLITE decompression if needed, I've never
     # seen the entry point to be close to the end of the code image.
@@ -671,10 +674,10 @@ def pks_fingerprint(ctx):
     # of PKLITE, but that's not important. What's important is that, for small
     # files, it will mess up our fingerprinting scheme if we're not careful.
     if (ctx.entrypoint_rel < nbytes_to_fingerprint) and \
-        (ctx.entrypoint_rel < codelen) and \
-        (ctx.entrypoint_rel+20 >= codelen):
+        (ctx.entrypoint_rel < ctx.codesize) and \
+        (ctx.entrypoint_rel+20 >= ctx.codesize):
         print(ctx.pfx+'found likely %d-byte patch at end of code' % \
-            (codelen-ctx.entrypoint_rel))
+            (ctx.codesize-ctx.entrypoint_rel))
         nbytes_to_fingerprint = ctx.entrypoint_rel
 
     ctx.fingerprint = mycrc32(ctx.codeimage[0 : nbytes_to_fingerprint])
