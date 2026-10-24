@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 # pkstrings.py
-# Version 2026.10.14+
+# Version 2026.10.25+
 # by Jason Summers
 #
 # A script to decode text strings in some PKWARE executable files
@@ -29,12 +29,15 @@ def mycrc32(data):
     crc = crc ^ 0xffffffff
     return crc
 
+class file_context:
+    def __init__(fctx, ctx):
+        fctx.items = []
+        fctx.embedded_objects = []
+        fctx.errmsg = ''
+
 class context:
     def __init__(ctx):
-        ctx.errmsg = ''
         ctx.knownfiles = []
-        ctx.items = []
-        ctx.embedded_objects = []
 
 class item:
     def __init__(self, endpos, ilen, bshift, id):
@@ -50,15 +53,15 @@ class knownfile:
         self.warn1 = warn1
         self.warn2 = warn2
 
-def getbyte_codeimage(ctx, offset):
-    return ctx.codeimage[offset]
+def getbyte_codeimage(ctx, fctx, offset):
+    return fctx.codeimage[offset]
 
-def getu16_exeheader(ctx, offset):
-    val = ctx.exeheader[offset] + 256*ctx.exeheader[offset+1]
+def getu16_exeheader(ctx, fctx, offset):
+    val = fctx.exeheader[offset] + 256*fctx.exeheader[offset+1]
     return val
 
-def gets16_exeheader(ctx, offset):
-    val = getu16_exeheader(ctx, offset)
+def gets16_exeheader(ctx, fctx, offset):
+    val = getu16_exeheader(ctx, fctx, offset)
     if val >= 0x8000:
         val -= 0x10000
     return val
@@ -166,505 +169,532 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkcfg2.04-reg-french', 0x47409232)
 
 # (pks_add_new_item)
-def pks_ii(ctx, endpos, ilen, bshift, id):
+def pks_ii(fctx, endpos, ilen, bshift, id):
     ii = item(endpos, ilen, bshift, id)
-    ctx.items.append(ii)
+    fctx.items.append(ii)
 
 # (pks_add_new_embedded_object)
-def pks_eo(ctx, endpos, ilen, filename):
+def pks_eo(fctx, endpos, ilen, filename):
     ii = item(endpos, ilen, 0, '_embedded_object')
     ii.filename = filename
-    ctx.embedded_objects.append(ii)
+    fctx.embedded_objects.append(ii)
 
-def pks_init_items(ctx):
-    if ctx.file_id=='zipsfx0.90':
-        pks_ii(ctx, 12804-512, 436, 6, 'reg_info')
-        pks_ii(ctx, 13549-512, 744, 5, 'terms')
-        pks_ii(ctx, 14137-512, 587, 4, 'usage')
-        pks_ii(ctx, 14311-512, 173, 3, 'intro')
-        pks_ii(ctx, 14910-512, 416, 0, 'strings_1')
-        pks_ii(ctx, 15052-512, 142, 0, 'strings_2')
+def pks_init_items(ctx, fctx):
+    if fctx.file_id=='zipsfx0.90':
+        pks_ii(fctx, 12804-512, 436, 6, 'reg_info')
+        pks_ii(fctx, 13549-512, 744, 5, 'terms')
+        pks_ii(fctx, 14137-512, 587, 4, 'usage')
+        pks_ii(fctx, 14311-512, 173, 3, 'intro')
+        pks_ii(fctx, 14910-512, 416, 0, 'strings_1')
+        pks_ii(fctx, 15052-512, 142, 0, 'strings_2')
 
-    if ctx.file_id=='zipsfx0.92':
-        pks_ii(ctx, 12548-512, 436, 6, 'reg_info')
-        pks_ii(ctx, 13293-512, 744, 5, 'terms')
-        pks_ii(ctx, 13881-512, 587, 4, 'usage')
-        pks_ii(ctx, 14055-512, 173, 3, 'intro')
-        pks_ii(ctx, 14654-512, 416, 0, 'strings_1')
-        pks_ii(ctx, 14791-512, 137, 0, 'strings_2')
+    if fctx.file_id=='zipsfx0.92':
+        pks_ii(fctx, 12548-512, 436, 6, 'reg_info')
+        pks_ii(fctx, 13293-512, 744, 5, 'terms')
+        pks_ii(fctx, 13881-512, 587, 4, 'usage')
+        pks_ii(fctx, 14055-512, 173, 3, 'intro')
+        pks_ii(fctx, 14654-512, 416, 0, 'strings_1')
+        pks_ii(fctx, 14791-512, 137, 0, 'strings_2')
 
-    if ctx.file_id=='zipsfx1.01':
-        pks_ii(ctx, 12900-512, 436, 6, 'reg_info')
-        pks_ii(ctx, 13625-512, 724, 5, 'terms')
-        pks_ii(ctx, 14211-512, 585, 4, 'usage')
-        pks_ii(ctx, 14363-512, 151, 3, 'intro')
-        pks_ii(ctx, 14963-512, 421, 0, 'strings_1')
-        pks_ii(ctx, 15101-512, 137, 0, 'strings_2')
+    if fctx.file_id=='zipsfx1.01':
+        pks_ii(fctx, 12900-512, 436, 6, 'reg_info')
+        pks_ii(fctx, 13625-512, 724, 5, 'terms')
+        pks_ii(fctx, 14211-512, 585, 4, 'usage')
+        pks_ii(fctx, 14363-512, 151, 3, 'intro')
+        pks_ii(fctx, 14963-512, 421, 0, 'strings_1')
+        pks_ii(fctx, 15101-512, 137, 0, 'strings_2')
 
-    if ctx.file_id=='zipsfx2.04c':
-        pks_ii(ctx, 15456+82,  450, 4, 'reg_info')
-        pks_ii(ctx, 15667+46,  173, 4, 'intro')
-        pks_ii(ctx, 16211+133, 630, 4, 'terms')
-        pks_ii(ctx, 17103-128, 629, 4, 'usage')
-        pks_ii(ctx, 17868-128, 686, 0, 'strings_1')
-        pks_ii(ctx, 18040-128, 152, 0, 'strings_2')
+    if fctx.file_id=='zipsfx2.04c':
+        pks_ii(fctx, 15456+82,  450, 4, 'reg_info')
+        pks_ii(fctx, 15667+46,  173, 4, 'intro')
+        pks_ii(fctx, 16211+133, 630, 4, 'terms')
+        pks_ii(fctx, 17103-128, 629, 4, 'usage')
+        pks_ii(fctx, 17868-128, 686, 0, 'strings_1')
+        pks_ii(fctx, 18040-128, 152, 0, 'strings_2')
 
-    if ctx.file_id=='zipsfx2.04c-reg':
-        pks_ii(ctx, 15058+17, 227, 4, 'reg_info')
-        pks_ii(ctx, 15163+88, 175, 4, 'intro')
-        pks_ii(ctx, 15703+26, 477, 4, 'terms')
-        pks_ii(ctx, 16303+56, 629, 4, 'usage')
-        pks_ii(ctx, 17372+8, 686, 0, 'strings_1')
-        pks_ii(ctx, 17476+76, 152, 0, 'strings_2')
+    if fctx.file_id=='zipsfx2.04c-reg':
+        pks_ii(fctx, 15058+17, 227, 4, 'reg_info')
+        pks_ii(fctx, 15163+88, 175, 4, 'intro')
+        pks_ii(fctx, 15703+26, 477, 4, 'terms')
+        pks_ii(fctx, 16303+56, 629, 4, 'usage')
+        pks_ii(fctx, 17372+8, 686, 0, 'strings_1')
+        pks_ii(fctx, 17476+76, 152, 0, 'strings_2')
 
-    if ctx.file_id=='zipsfx2.04g' or ctx.file_id=='zipsfx2.04e':
-        pks_ii(ctx, 15857+49,  450, 4, 'reg_info')
-        pks_ii(ctx, 16044+37,  173, 4, 'intro')
-        pks_ii(ctx, 16549+163, 630, 4, 'terms')
-        pks_ii(ctx, 17102+241, 629, 4, 'usage')
-        pks_ii(ctx, 18236-128, 686, 0, 'strings_1')
-        pks_ii(ctx, 18434-128, 152, 0, 'strings_2')
-
-    # "Shareware Marketing" edition
-    if ctx.file_id=='zipsfx2.04g-swmkt':
-        pks_ii(ctx, 16067+7,   650, 4, 'reg_info')
-        pks_ii(ctx, 16192+57,  173, 4, 'intro')
-        pks_ii(ctx, 16844+36,  630, 4, 'terms')
-        pks_ii(ctx, 17508+3,   629, 4, 'usage')
-        pks_ii(ctx, 18233+51,  686, 0, 'strings_1')
-        pks_ii(ctx, 18421+61,  152, 0, 'strings_2')
-
-    if ctx.file_id=='zipsfx2.04g-reg' or ctx.file_id=='zipsfx2.04e-reg':
-        pks_ii(ctx, 15331+112, 227, 4, 'reg_info')
-        pks_ii(ctx, 15595+24,  175, 4, 'intro')
-        pks_ii(ctx, 15974+123, 477, 4, 'terms')
-        pks_ii(ctx, 16517+210, 629, 4, 'usage')
-        pks_ii(ctx, 17598+150, 686, 0, 'strings_1')
-        pks_ii(ctx, 17907+39,  152, 0, 'strings_2')
+    if fctx.file_id=='zipsfx2.04g' or fctx.file_id=='zipsfx2.04e':
+        pks_ii(fctx, 15857+49,  450, 4, 'reg_info')
+        pks_ii(fctx, 16044+37,  173, 4, 'intro')
+        pks_ii(fctx, 16549+163, 630, 4, 'terms')
+        pks_ii(fctx, 17102+241, 629, 4, 'usage')
+        pks_ii(fctx, 18236-128, 686, 0, 'strings_1')
+        pks_ii(fctx, 18434-128, 152, 0, 'strings_2')
 
     # "Shareware Marketing" edition
-    if ctx.file_id=='zipsfx2.04g-reg-swmkt':
-        pks_ii(ctx, 15320+101, 237, 4, 'reg_info')
-        pks_ii(ctx, 15535+62,  175, 4, 'intro')
-        pks_ii(ctx, 16009+66,  477, 4, 'terms')
-        pks_ii(ctx, 16647+58,  629, 4, 'usage')
-        pks_ii(ctx, 17651+81,  686, 0, 'strings_1')
-        pks_ii(ctx, 17852+78,  152, 0, 'strings_2')
+    if fctx.file_id=='zipsfx2.04g-swmkt':
+        pks_ii(fctx, 16067+7,   650, 4, 'reg_info')
+        pks_ii(fctx, 16192+57,  173, 4, 'intro')
+        pks_ii(fctx, 16844+36,  630, 4, 'terms')
+        pks_ii(fctx, 17508+3,   629, 4, 'usage')
+        pks_ii(fctx, 18233+51,  686, 0, 'strings_1')
+        pks_ii(fctx, 18421+61,  152, 0, 'strings_2')
 
-    if ctx.file_id=='pksfx2.49':
-        pks_ii(ctx, 17451+1, 300, 4, 'reg_info')
-        pks_ii(ctx, 17550+77,  173, 4, 'intro')
-        pks_ii(ctx, 18221+48, 641, 4, 'terms')
-        pks_ii(ctx, 18898+1, 629, 4, 'usage')
-        pks_ii(ctx, 19594+90, 686, 0, 'strings_1')
-        pks_ii(ctx, 19811+25, 152, 0, 'strings_2')
+    if fctx.file_id=='zipsfx2.04g-reg' or fctx.file_id=='zipsfx2.04e-reg':
+        pks_ii(fctx, 15331+112, 227, 4, 'reg_info')
+        pks_ii(fctx, 15595+24,  175, 4, 'intro')
+        pks_ii(fctx, 15974+123, 477, 4, 'terms')
+        pks_ii(fctx, 16517+210, 629, 4, 'usage')
+        pks_ii(fctx, 17598+150, 686, 0, 'strings_1')
+        pks_ii(fctx, 17907+39,  152, 0, 'strings_2')
 
-    if ctx.file_id=='zipsfx2.50':
-        pks_ii(ctx, 17074+76,  606, 4, 'reg_info')
-        pks_ii(ctx, 17232+97,  178, 4, 'intro')
-        pks_ii(ctx, 17801+6,   477, 4, 'terms')
-        pks_ii(ctx, 18435+3,   630, 4, 'usage')
-        pks_ii(ctx, 19965-144, 779, 0, 'strings_1')
-        pks_ii(ctx, 20118-144, 152, 0, 'strings_2')
+    # "Shareware Marketing" edition
+    if fctx.file_id=='zipsfx2.04g-reg-swmkt':
+        pks_ii(fctx, 15320+101, 237, 4, 'reg_info')
+        pks_ii(fctx, 15535+62,  175, 4, 'intro')
+        pks_ii(fctx, 16009+66,  477, 4, 'terms')
+        pks_ii(fctx, 16647+58,  629, 4, 'usage')
+        pks_ii(fctx, 17651+81,  686, 0, 'strings_1')
+        pks_ii(fctx, 17852+78,  152, 0, 'strings_2')
 
-    if ctx.file_id=='zipsfx2.50-reg':
-        pks_ii(ctx, 16740+37, 233, 4, 'contact')
-        pks_ii(ctx, 16862+93, 178, 4, 'intro')
-        pks_ii(ctx, 17488+99, 631, 4, 'terms+reg_info')
-        pks_ii(ctx, 18157+61, 630, 4, 'usage')
-        pks_ii(ctx, 19519+78, 779, 0, 'strings_1')
-        pks_ii(ctx, 19674+76, 152, 0, 'strings_2')
+    if fctx.file_id=='pksfx2.49':
+        pks_ii(fctx, 17451+1, 300, 4, 'reg_info')
+        pks_ii(fctx, 17550+77,  173, 4, 'intro')
+        pks_ii(fctx, 18221+48, 641, 4, 'terms')
+        pks_ii(fctx, 18898+1, 629, 4, 'usage')
+        pks_ii(fctx, 19594+90, 686, 0, 'strings_1')
+        pks_ii(fctx, 19811+25, 152, 0, 'strings_2')
 
-    if ctx.file_id=='pkzip0.90':
-        pks_ii(ctx, 22560+4,   436, 5, 'reg_info')
-        pks_ii(ctx, 23305+6,   746, 3, 'terms')
-        pks_ii(ctx, 24083+66,  837, 6, 'usage')
-        pks_ii(ctx, 24282+8,   140, 4, 'intro')
-        pks_ii(ctx, 25192+59,  719, 0, 'strings_2')
-        pks_ii(ctx, 25385+11,  142, 0, 'strings_1')
+    if fctx.file_id=='zipsfx2.50':
+        pks_ii(fctx, 17074+76,  606, 4, 'reg_info')
+        pks_ii(fctx, 17232+97,  178, 4, 'intro')
+        pks_ii(fctx, 17801+6,   477, 4, 'terms')
+        pks_ii(fctx, 18435+3,   630, 4, 'usage')
+        pks_ii(fctx, 19965-144, 779, 0, 'strings_1')
+        pks_ii(fctx, 20118-144, 152, 0, 'strings_2')
 
-    if ctx.file_id=='pkzip0.92':
-        pks_ii(ctx, 23093+15,  436, 5, 'reg_info')
-        pks_ii(ctx, 23778+77,  746, 3, 'terms')
-        pks_ii(ctx, 24546+73,  763, 6, 'usage')
-        pks_ii(ctx, 24668+92,  140, 4, 'intro')
-        pks_ii(ctx, 25641+79,  730, 0, 'strings_2')
-        pks_ii(ctx, 25767+90,  137, 0, 'strings_1')
+    if fctx.file_id=='zipsfx2.50-reg':
+        pks_ii(fctx, 16740+37, 233, 4, 'contact')
+        pks_ii(fctx, 16862+93, 178, 4, 'intro')
+        pks_ii(fctx, 17488+99, 631, 4, 'terms+reg_info')
+        pks_ii(fctx, 18157+61, 630, 4, 'usage')
+        pks_ii(fctx, 19519+78, 779, 0, 'strings_1')
+        pks_ii(fctx, 19674+76, 152, 0, 'strings_2')
 
-    if ctx.file_id=='pkzip1.01':
-        pks_ii(ctx, 26195+81,  436,  5, 'reg_info')
-        pks_ii(ctx, 26985+18,  726,  3, 'terms')
-        pks_ii(ctx, 28357+15,  1368, 6, 'usage')
-        pks_ii(ctx, 28416+99,  142,  4, 'intro')
-        pks_ii(ctx, 28930+103, 137,  0, 'strings_1')
-        pks_ii(ctx, 30373+31,  1188, 0, 'strings_2')
+    if fctx.file_id=='pkzip0.90':
+        pks_ii(fctx, 22560+4,   436, 5, 'reg_info')
+        pks_ii(fctx, 23305+6,   746, 3, 'terms')
+        pks_ii(fctx, 24083+66,  837, 6, 'usage')
+        pks_ii(fctx, 24282+8,   140, 4, 'intro')
+        pks_ii(fctx, 25192+59,  719, 0, 'strings_2')
+        pks_ii(fctx, 25385+11,  142, 0, 'strings_1')
 
-    if ctx.file_id=='pkzip1.02':
-        pks_ii(ctx, 26283+41,  436,  5, 'reg_info')
-        pks_ii(ctx, 26985+66,  726,  3, 'terms')
-        pks_ii(ctx, 28379+41,  1368, 6, 'usage')
-        pks_ii(ctx, 28462+101, 142,  4, 'intro')
-        pks_ii(ctx, 29259+14,  145,  0, 'strings_1')
-        pks_ii(ctx, 30379+90,  1193, 0, 'strings_2')
+    if fctx.file_id=='pkzip0.92':
+        pks_ii(fctx, 23093+15,  436, 5, 'reg_info')
+        pks_ii(fctx, 23778+77,  746, 3, 'terms')
+        pks_ii(fctx, 24546+73,  763, 6, 'usage')
+        pks_ii(fctx, 24668+92,  140, 4, 'intro')
+        pks_ii(fctx, 25641+79,  730, 0, 'strings_2')
+        pks_ii(fctx, 25767+90,  137, 0, 'strings_1')
 
-    if ctx.file_id=='pkzip1.10':
-        pks_ii(ctx, 29261+103, 436,  5, 'reg_info')
-        pks_ii(ctx, 29988+70,  693,  3, 'terms')
-        pks_ii(ctx, 31399+89,  1429, 6, 'usage')
-        pks_ii(ctx, 31627+36,  174,  4, 'intro')
-        pks_ii(ctx, 31851+16,  145,  0, 'strings_1')
-        pks_ii(ctx, 33075+56,  1233, 0, 'strings_2')
+    if fctx.file_id=='pkzip1.01':
+        pks_ii(fctx, 26195+81,  436,  5, 'reg_info')
+        pks_ii(fctx, 26985+18,  726,  3, 'terms')
+        pks_ii(fctx, 28357+15,  1368, 6, 'usage')
+        pks_ii(fctx, 28416+99,  142,  4, 'intro')
+        pks_ii(fctx, 28930+103, 137,  0, 'strings_1')
+        pks_ii(fctx, 30373+31,  1188, 0, 'strings_2')
 
-    if ctx.file_id=='pkzip1.10-export':
-        pks_ii(ctx, 28040+28,  436,  5, 'reg_info')
-        pks_ii(ctx, 28707+55,  693,  3, 'terms')
-        pks_ii(ctx, 30130+20,  1387, 6, 'usage')
-        pks_ii(ctx, 30224+100, 173,  4, 'intro')
-        pks_ii(ctx, 30431+96,  145,  0, 'strings_1')
-        pks_ii(ctx, 31767+12,  1233, 0, 'strings_2')
+    if fctx.file_id=='pkzip1.02':
+        pks_ii(fctx, 26283+41,  436,  5, 'reg_info')
+        pks_ii(fctx, 26985+66,  726,  3, 'terms')
+        pks_ii(fctx, 28379+41,  1368, 6, 'usage')
+        pks_ii(fctx, 28462+101, 142,  4, 'intro')
+        pks_ii(fctx, 29259+14,  145,  0, 'strings_1')
+        pks_ii(fctx, 30379+90,  1193, 0, 'strings_2')
 
-    if ctx.file_id=='pkzip2.04c':
-        pks_ii(ctx, 52641-368,  1593, 0, 'strings_1')
-        pks_ii(ctx, 53690-368,  152,  0, 'strings_2')
-        pks_ii(ctx, 54438-368,  748,  0, 'strings_3')
+    if fctx.file_id=='pkzip1.10':
+        pks_ii(fctx, 29261+103, 436,  5, 'reg_info')
+        pks_ii(fctx, 29988+70,  693,  3, 'terms')
+        pks_ii(fctx, 31399+89,  1429, 6, 'usage')
+        pks_ii(fctx, 31627+36,  174,  4, 'intro')
+        pks_ii(fctx, 31851+16,  145,  0, 'strings_1')
+        pks_ii(fctx, 33075+56,  1233, 0, 'strings_2')
 
-    if ctx.file_id=='pkzip2.04e':
-        pks_ii(ctx, 53749+30, 1707, 0, 'strings_1')
-        pks_ii(ctx, 54941+89, 152,  0, 'strings_2')
-        pks_ii(ctx, 55771+73, 814,  0, 'strings_3')
+    if fctx.file_id=='pkzip1.10-export':
+        pks_ii(fctx, 28040+28,  436,  5, 'reg_info')
+        pks_ii(fctx, 28707+55,  693,  3, 'terms')
+        pks_ii(fctx, 30130+20,  1387, 6, 'usage')
+        pks_ii(fctx, 30224+100, 173,  4, 'intro')
+        pks_ii(fctx, 30431+96,  145,  0, 'strings_1')
+        pks_ii(fctx, 31767+12,  1233, 0, 'strings_2')
 
-    if ctx.file_id=='pkzip2.04e-reg':
-        pks_ii(ctx, 54479+30, 1707, 0, 'strings_1')
-        pks_ii(ctx, 55671+89, 152,  0, 'strings_2')
-        pks_ii(ctx, 56517+57, 814,  0, 'strings_3')
+    if fctx.file_id=='pkzip2.04c':
+        pks_ii(fctx, 52641-368,  1593, 0, 'strings_1')
+        pks_ii(fctx, 53690-368,  152,  0, 'strings_2')
+        pks_ii(fctx, 54438-368,  748,  0, 'strings_3')
 
-    if ctx.file_id=='pkzip2.04g':
-        pks_ii(ctx, 53268+47, 1707, 0, 'strings_1')
-        pks_ii(ctx, 54523+35, 152,  0, 'strings_2')
-        pks_ii(ctx, 55368+4,  814,  0, 'strings_3')
+    if fctx.file_id=='pkzip2.04e':
+        pks_ii(fctx, 53749+30, 1707, 0, 'strings_1')
+        pks_ii(fctx, 54941+89, 152,  0, 'strings_2')
+        pks_ii(fctx, 55771+73, 814,  0, 'strings_3')
 
-    if ctx.file_id=='pkzip2.04g-swmkt':
-        pks_ii(ctx, 53534+5,   1707, 0, 'strings_1')
-        pks_ii(ctx, 54671+111, 152,  0, 'strings_2')
-        pks_ii(ctx, 55519+77,  814,  0, 'strings_3')
+    if fctx.file_id=='pkzip2.04e-reg':
+        pks_ii(fctx, 54479+30, 1707, 0, 'strings_1')
+        pks_ii(fctx, 55671+89, 152,  0, 'strings_2')
+        pks_ii(fctx, 56517+57, 814,  0, 'strings_3')
 
-    if ctx.file_id=='pkzip2.04g-reg':
-        pks_ii(ctx, 54007+22, 1707, 0, 'strings_1')
-        pks_ii(ctx, 55232+40, 152,  0, 'strings_2')
-        pks_ii(ctx, 56031+55, 814,  0, 'strings_3')
+    if fctx.file_id=='pkzip2.04g':
+        pks_ii(fctx, 53268+47, 1707, 0, 'strings_1')
+        pks_ii(fctx, 54523+35, 152,  0, 'strings_2')
+        pks_ii(fctx, 55368+4,  814,  0, 'strings_3')
 
-    if ctx.file_id=='pkzip2.04g-reg-swmkt':
-        pks_ii(ctx, 54027+50, 1707, 0, 'strings_1')
-        pks_ii(ctx, 55252+68, 152,  0, 'strings_2')
-        pks_ii(ctx, 56092+42, 814,  0, 'strings_3')
+    if fctx.file_id=='pkzip2.04g-swmkt':
+        pks_ii(fctx, 53534+5,   1707, 0, 'strings_1')
+        pks_ii(fctx, 54671+111, 152,  0, 'strings_2')
+        pks_ii(fctx, 55519+77,  814,  0, 'strings_3')
 
-    if ctx.file_id=='pkzip2.04-reg-french':
-        pks_ii(ctx, 55150+65, 1997, 0, 'strings_1')
-        pks_ii(ctx, 55676+36, 192,  0, 'strings_2')
-        pks_ii(ctx, 56562+36, 886,  0, 'strings_3')
+    if fctx.file_id=='pkzip2.04g-reg':
+        pks_ii(fctx, 54007+22, 1707, 0, 'strings_1')
+        pks_ii(fctx, 55232+40, 152,  0, 'strings_2')
+        pks_ii(fctx, 56031+55, 814,  0, 'strings_3')
 
-    if ctx.file_id=='pkzip2.50':
-        pks_ii(ctx, 64659+46, 2043, 0, 'strings_1')
-        pks_ii(ctx, 64808+66, 152,  0, 'strings_2')
-        pks_ii(ctx, 65717+67, 876,  0, 'strings_3')
+    if fctx.file_id=='pkzip2.04g-reg-swmkt':
+        pks_ii(fctx, 54027+50, 1707, 0, 'strings_1')
+        pks_ii(fctx, 55252+68, 152,  0, 'strings_2')
+        pks_ii(fctx, 56092+42, 814,  0, 'strings_3')
 
-    if ctx.file_id=='pkunzip0.90':
-        pks_ii(ctx, 14609+53,  438, 4, 'reg_info')
-        pks_ii(ctx, 15311+102, 750, 5, 'terms')
-        pks_ii(ctx, 16101+22,  709, 3, 'usage')
-        pks_ii(ctx, 16179+87,  142, 6, 'intro')
-        pks_ii(ctx, 16594+2,   142, 0, 'strings_1')
-        pks_ii(ctx, 16999+93,  496, 0, 'strings_2')
+    if fctx.file_id=='pkzip2.04-reg-french':
+        pks_ii(fctx, 55150+65, 1997, 0, 'strings_1')
+        pks_ii(fctx, 55676+36, 192,  0, 'strings_2')
+        pks_ii(fctx, 56562+36, 886,  0, 'strings_3')
 
-    if ctx.file_id=='pkunzip0.92':
-        pks_ii(ctx, 14729+93,  438, 4, 'reg_info')
-        pks_ii(ctx, 15564+9,   750, 5, 'terms')
-        pks_ii(ctx, 16219+64,  709, 3, 'usage')
-        pks_ii(ctx, 16327+99,  142, 6, 'intro')
-        pks_ii(ctx, 17045+83,  514, 0, 'strings_2')
-        pks_ii(ctx, 17184+81,  137, 0, 'strings_1')
+    if fctx.file_id=='pkzip2.50':
+        pks_ii(fctx, 64659+46, 2043, 0, 'strings_1')
+        pks_ii(fctx, 64808+66, 152,  0, 'strings_2')
+        pks_ii(fctx, 65717+67, 876,  0, 'strings_3')
 
-    if ctx.file_id=='pkunzip1.01':
-        pks_ii(ctx, 17601+197, 438, 3, 'reg_info')
-        pks_ii(ctx, 18420+109, 730, 6, 'terms')
-        pks_ii(ctx, 19363+32,  865, 4, 'usage')
-        pks_ii(ctx, 19413+125, 142, 5, 'intro')
-        pks_ii(ctx, 19776+87,  137, 0, 'strings_1')
-        pks_ii(ctx, 20313+187, 614, 0, 'strings_2')
+    if fctx.file_id=='pkunzip0.90':
+        pks_ii(fctx, 14609+53,  438, 4, 'reg_info')
+        pks_ii(fctx, 15311+102, 750, 5, 'terms')
+        pks_ii(fctx, 16101+22,  709, 3, 'usage')
+        pks_ii(fctx, 16179+87,  142, 6, 'intro')
+        pks_ii(fctx, 16594+2,   142, 0, 'strings_1')
+        pks_ii(fctx, 16999+93,  496, 0, 'strings_2')
 
-    if ctx.file_id=='pkunzip1.02':
-        pks_ii(ctx, 18275+51,  438, 3, 'reg_info')
-        pks_ii(ctx, 19856+67,  865, 4, 'usage')
-        pks_ii(ctx, 19021+36,  730, 6, 'terms')
-        pks_ii(ctx, 20055+11,  142, 5, 'intro')
-        pks_ii(ctx, 20832+58,  614, 0, 'strings_2')
-        pks_ii(ctx, 21031+48,  145, 0, 'strings_1')
+    if fctx.file_id=='pkunzip0.92':
+        pks_ii(fctx, 14729+93,  438, 4, 'reg_info')
+        pks_ii(fctx, 15564+9,   750, 5, 'terms')
+        pks_ii(fctx, 16219+64,  709, 3, 'usage')
+        pks_ii(fctx, 16327+99,  142, 6, 'intro')
+        pks_ii(fctx, 17045+83,  514, 0, 'strings_2')
+        pks_ii(fctx, 17184+81,  137, 0, 'strings_1')
 
-    if ctx.file_id=='pkunzip1.10':
-        pks_ii(ctx, 19616+54,  438,  3, 'reg_info')
-        pks_ii(ctx, 20291+77,  697,  6, 'terms')
-        pks_ii(ctx, 21344+65,  1040, 4, 'usage')
-        pks_ii(ctx, 21536+50,  177,  5, 'intro')
-        pks_ii(ctx, 21683+114, 145,  0, 'strings_1')
-        pks_ii(ctx, 22499+91,  772,  0, 'strings_2')
+    if fctx.file_id=='pkunzip1.01':
+        pks_ii(fctx, 17601+197, 438, 3, 'reg_info')
+        pks_ii(fctx, 18420+109, 730, 6, 'terms')
+        pks_ii(fctx, 19363+32,  865, 4, 'usage')
+        pks_ii(fctx, 19413+125, 142, 5, 'intro')
+        pks_ii(fctx, 19776+87,  137, 0, 'strings_1')
+        pks_ii(fctx, 20313+187, 614, 0, 'strings_2')
 
-    if ctx.file_id=='pkunzip1.10-export':
-        pks_ii(ctx, 18645+97,  438,  3, 'reg_info')
-        pks_ii(ctx, 19344+96,  697,  6, 'terms')
-        pks_ii(ctx, 20352+81,  992,  4, 'usage')
-        pks_ii(ctx, 20546+64,  177,  5, 'intro')
-        pks_ii(ctx, 20750+71,  145,  0, 'strings_1')
-        pks_ii(ctx, 21504+98,  772,  0, 'strings_2')
+    if fctx.file_id=='pkunzip1.02':
+        pks_ii(fctx, 18275+51,  438, 3, 'reg_info')
+        pks_ii(fctx, 19856+67,  865, 4, 'usage')
+        pks_ii(fctx, 19021+36,  730, 6, 'terms')
+        pks_ii(fctx, 20055+11,  142, 5, 'intro')
+        pks_ii(fctx, 20832+58,  614, 0, 'strings_2')
+        pks_ii(fctx, 21031+48,  145, 0, 'strings_1')
 
-    if ctx.file_id=='pkunzip2.04c':
-        pks_ii(ctx, 33700+33,  713,  0, 'strings_1')
-        pks_ii(ctx, 33936+54,  152,  0, 'strings_2')
-        pks_ii(ctx, 34647+91,  748,  0, 'strings_3')
+    if fctx.file_id=='pkunzip1.10':
+        pks_ii(fctx, 19616+54,  438,  3, 'reg_info')
+        pks_ii(fctx, 20291+77,  697,  6, 'terms')
+        pks_ii(fctx, 21344+65,  1040, 4, 'usage')
+        pks_ii(fctx, 21536+50,  177,  5, 'intro')
+        pks_ii(fctx, 21683+114, 145,  0, 'strings_1')
+        pks_ii(fctx, 22499+91,  772,  0, 'strings_2')
 
-    if ctx.file_id=='pkunzip2.04e':
-        pks_ii(ctx, 34399+30,  877,  0, 'strings_1')
-        pks_ii(ctx, 34585+111, 152,  0, 'strings_2')
-        pks_ii(ctx, 35428+82,  814,  0, 'strings_3')
+    if fctx.file_id=='pkunzip1.10-export':
+        pks_ii(fctx, 18645+97,  438,  3, 'reg_info')
+        pks_ii(fctx, 19344+96,  697,  6, 'terms')
+        pks_ii(fctx, 20352+81,  992,  4, 'usage')
+        pks_ii(fctx, 20546+64,  177,  5, 'intro')
+        pks_ii(fctx, 20750+71,  145,  0, 'strings_1')
+        pks_ii(fctx, 21504+98,  772,  0, 'strings_2')
 
-    if ctx.file_id=='pkunzip2.04g':
-        pks_ii(ctx, 34373+88,  877,  0, 'strings_1')
-        pks_ii(ctx, 34588+94,  152,  0, 'strings_2')
-        pks_ii(ctx, 35390+106, 815,  0, 'strings_3')
+    if fctx.file_id=='pkunzip2.04c':
+        pks_ii(fctx, 33700+33,  713,  0, 'strings_1')
+        pks_ii(fctx, 33936+54,  152,  0, 'strings_2')
+        pks_ii(fctx, 34647+91,  748,  0, 'strings_3')
 
-    if ctx.file_id=='pkunzip2.50':
-        pks_ii(ctx, 40417+21,  1458, 0, 'strings_1')
-        pks_ii(ctx, 40569+37,  152,  0, 'strings_2')
-        pks_ii(ctx, 41433+71,  876,  0, 'strings_3')
+    if fctx.file_id=='pkunzip2.04e':
+        pks_ii(fctx, 34399+30,  877,  0, 'strings_1')
+        pks_ii(fctx, 34585+111, 152,  0, 'strings_2')
+        pks_ii(fctx, 35428+82,  814,  0, 'strings_3')
 
-    if ctx.file_id=='zip2exe0.90':
-        pks_ii(ctx, 5332+85,   857, 4, 'usage+terms')
-        pks_ii(ctx, 5496+63,   141, 3, 'intro')
-        pks_ii(ctx, 5607+5,    40,  0, 'strings_1')
-        pks_ii(ctx, 5725+29,   142, 0, 'strings_2')
+    if fctx.file_id=='pkunzip2.04g':
+        pks_ii(fctx, 34373+88,  877,  0, 'strings_1')
+        pks_ii(fctx, 34588+94,  152,  0, 'strings_2')
+        pks_ii(fctx, 35390+106, 815,  0, 'strings_3')
 
-    if ctx.file_id=='zip2exe0.92':
-        pks_ii(ctx, 5386+47,   857, 4, 'usage+terms')
-        pks_ii(ctx, 5501+74,   141, 3, 'intro')
-        pks_ii(ctx, 5508+120,  40,  0, 'strings_1')
-        pks_ii(ctx, 5720+45,   137, 0, 'strings_2')
+    if fctx.file_id=='pkunzip2.50':
+        pks_ii(fctx, 40417+21,  1458, 0, 'strings_1')
+        pks_ii(fctx, 40569+37,  152,  0, 'strings_2')
+        pks_ii(fctx, 41433+71,  876,  0, 'strings_3')
 
-    if ctx.file_id=='zip2exe1.01':
-        pks_ii(ctx, 5445+100, 857, 4, 'usage+terms')
-        pks_ii(ctx, 5682+5,   141, 3, 'intro')
-        pks_ii(ctx, 5794+45,  141, 0, 'strings_1')
-        pks_ii(ctx, 5943+34,  137, 0, 'strings_2')
+    if fctx.file_id=='zip2exe0.90':
+        pks_ii(fctx, 5332+85,   857, 4, 'usage+terms')
+        pks_ii(fctx, 5496+63,   141, 3, 'intro')
+        pks_ii(fctx, 5607+5,    40,  0, 'strings_1')
+        pks_ii(fctx, 5725+29,   142, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe1.02':
-        pks_ii(ctx, 5462+83,  857, 4, 'usage+terms')
-        pks_ii(ctx, 5620+67,  141, 3, 'intro')
-        pks_ii(ctx, 5796+43,  141, 0, 'strings_1')
-        pks_ii(ctx, 5926+59,  145, 0, 'strings_2')
+    if fctx.file_id=='zip2exe0.92':
+        pks_ii(fctx, 5386+47,   857, 4, 'usage+terms')
+        pks_ii(fctx, 5501+74,   141, 3, 'intro')
+        pks_ii(fctx, 5508+120,  40,  0, 'strings_1')
+        pks_ii(fctx, 5720+45,   137, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe1.10':
-        pks_ii(ctx, 4342+54,   140, 4, 'intro')
-        pks_ii(ctx, 5060+78,   741, 3, 'usage+terms')
+    if fctx.file_id=='zip2exe1.01':
+        pks_ii(fctx, 5445+100, 857, 4, 'usage+terms')
+        pks_ii(fctx, 5682+5,   141, 3, 'intro')
+        pks_ii(fctx, 5794+45,  141, 0, 'strings_1')
+        pks_ii(fctx, 5943+34,  137, 0, 'strings_2')
+
+    if fctx.file_id=='zip2exe1.02':
+        pks_ii(fctx, 5462+83,  857, 4, 'usage+terms')
+        pks_ii(fctx, 5620+67,  141, 3, 'intro')
+        pks_ii(fctx, 5796+43,  141, 0, 'strings_1')
+        pks_ii(fctx, 5926+59,  145, 0, 'strings_2')
+
+    if fctx.file_id=='zip2exe1.10':
+        pks_ii(fctx, 4342+54,   140, 4, 'intro')
+        pks_ii(fctx, 5060+78,   741, 3, 'usage+terms')
         # Note: Any strings inside the "sfx" objects are artifacts
         # from the embedded SFX modules, not strings used by zip2exe. They
         # should not be listed here.
-        pks_eo(ctx, 8598-512,  2934,  'sfx_mini.tmp')
-        pks_eo(ctx, 21382-512, 12784, 'sfx_standard.tmp')
-        pks_ii(ctx, 21099+15,  234, 0, 'strings_1')
-        pks_ii(ctx, 21162+97,  145, 0, 'strings_2')
+        pks_eo(fctx, 8598-512,  2934,  'sfx_mini.tmp')
+        pks_eo(fctx, 21382-512, 12784, 'sfx_standard.tmp')
+        pks_ii(fctx, 21099+15,  234, 0, 'strings_1')
+        pks_ii(fctx, 21162+97,  145, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe1.10-export':
-        pks_ii(ctx, 4355+41,   140, 4, 'intro')
-        pks_ii(ctx, 5041+97,   741, 3, 'usage+terms')
-        pks_eo(ctx, 8598-512,  2934,  'sfx_mini.tmp')
-        pks_eo(ctx, 20620-512, 12022, 'sfx_standard.tmp')
-        pks_ii(ctx, 20332+20,  234, 0, 'strings_1')
-        pks_ii(ctx, 20445+52,  145, 0, 'strings_2')
+    if fctx.file_id=='zip2exe1.10-export':
+        pks_ii(fctx, 4355+41,   140, 4, 'intro')
+        pks_ii(fctx, 5041+97,   741, 3, 'usage+terms')
+        pks_eo(fctx, 8598-512,  2934,  'sfx_mini.tmp')
+        pks_eo(fctx, 20620-512, 12022, 'sfx_standard.tmp')
+        pks_ii(fctx, 20332+20,  234, 0, 'strings_1')
+        pks_ii(fctx, 20445+52,  145, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.04c':
-        pks_ii(ctx, 5028+72,  140, 4, 'intro')
-        pks_ii(ctx, 5805+81,  784, 4, 'usage+terms')
-        pks_eo(ctx, 21531-80,  15563, 'sfx_standard.tmp')
-        pks_eo(ctx, 24534-80,  3002,  'sfx_mini.tmp')
-        pks_ii(ctx, 24848+82,  476, 0, 'strings_1')
-        pks_ii(ctx, 25145+109, 152, 0, 'strings_2')
+    if fctx.file_id=='zip2exe2.04c':
+        pks_ii(fctx, 5028+72,  140, 4, 'intro')
+        pks_ii(fctx, 5805+81,  784, 4, 'usage+terms')
+        pks_eo(fctx, 21531-80,  15563, 'sfx_standard.tmp')
+        pks_eo(fctx, 24534-80,  3002,  'sfx_mini.tmp')
+        pks_ii(fctx, 24848+82,  476, 0, 'strings_1')
+        pks_ii(fctx, 25145+109, 152, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.04c-reg':
-        pks_ii(ctx, 5089+12,   141, 4, 'intro')
-        pks_ii(ctx, 5878+8,    784, 4, 'usage+terms')
-        pks_eo(ctx, 20910+120, 15142, 'sfx_standard.tmp')
-        pks_eo(ctx, 23970+62,  3002,  'sfx_mini.tmp')
-        pks_ii(ctx, 24439+69,  476, 0, 'strings_1')
-        pks_ii(ctx, 24702+138, 152, 0, 'strings_2')
+    if fctx.file_id=='zip2exe2.04c-reg':
+        pks_ii(fctx, 5089+12,   141, 4, 'intro')
+        pks_ii(fctx, 5878+8,    784, 4, 'usage+terms')
+        pks_eo(fctx, 20910+120, 15142, 'sfx_standard.tmp')
+        pks_eo(fctx, 23970+62,  3002,  'sfx_mini.tmp')
+        pks_ii(fctx, 24439+69,  476, 0, 'strings_1')
+        pks_ii(fctx, 24702+138, 152, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.04e':
-        pks_ii(ctx, 23825+75,  140, 4, 'intro')
-        pks_ii(ctx, 24657+31,  786, 4, 'usage+terms')
-        pks_eo(ctx, 20825-80,  15769, 'sfx_standard.tmp')
-        pks_eo(ctx, 23828-80,  3002,  'sfx_mini.tmp')
-        pks_ii(ctx, 25154+12,  476, 0, 'strings_1')
-        pks_ii(ctx, 25389+101, 152, 0, 'strings_2')
+    if fctx.file_id=='zip2exe2.04e':
+        pks_ii(fctx, 23825+75,  140, 4, 'intro')
+        pks_ii(fctx, 24657+31,  786, 4, 'usage+terms')
+        pks_eo(fctx, 20825-80,  15769, 'sfx_standard.tmp')
+        pks_eo(fctx, 23828-80,  3002,  'sfx_mini.tmp')
+        pks_ii(fctx, 25154+12,  476, 0, 'strings_1')
+        pks_ii(fctx, 25389+101, 152, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.04e-reg':
-        pks_ii(ctx, 5087+30,   141, 4, 'intro')
-        pks_ii(ctx, 5865+39,   786, 4, 'usage+terms')
-        pks_eo(ctx, 21236+32,  15348, 'sfx_standard.tmp')
-        pks_eo(ctx, 24194+76,  3002,  'sfx_mini.tmp')
-        pks_ii(ctx, 24746+2,   476, 0, 'strings_1')
-        pks_ii(ctx, 24986+94,  152, 0, 'strings_2')
+    if fctx.file_id=='zip2exe2.04e-reg':
+        pks_ii(fctx, 5087+30,   141, 4, 'intro')
+        pks_ii(fctx, 5865+39,   786, 4, 'usage+terms')
+        pks_eo(fctx, 21236+32,  15348, 'sfx_standard.tmp')
+        pks_eo(fctx, 24194+76,  3002,  'sfx_mini.tmp')
+        pks_ii(fctx, 24746+2,   476, 0, 'strings_1')
+        pks_ii(fctx, 24986+94,  152, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.04g':
-        pks_ii(ctx, 5033+83,   140, 4, 'intro')
-        pks_ii(ctx, 5802+100,  784, 4, 'usage+terms')
-        pks_eo(ctx, 21754-80,  15770, 'sfx_standard.tmp')
-        pks_eo(ctx, 24756-80,  3002,  'sfx_mini.tmp')
-        pks_ii(ctx, 25097+55,  476, 0, 'strings_1')
-        pks_ii(ctx, 25369+107, 152, 0, 'strings_2')
+    if fctx.file_id=='zip2exe2.04g':
+        pks_ii(fctx, 5033+83,   140, 4, 'intro')
+        pks_ii(fctx, 5802+100,  784, 4, 'usage+terms')
+        pks_eo(fctx, 21754-80,  15770, 'sfx_standard.tmp')
+        pks_eo(fctx, 24756-80,  3002,  'sfx_mini.tmp')
+        pks_ii(fctx, 25097+55,  476, 0, 'strings_1')
+        pks_ii(fctx, 25369+107, 152, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.04g-swmkt':
-        pks_ii(ctx, 5017+99,   140, 4, 'intro')
-        pks_ii(ctx, 5897+5,    784, 4, 'usage+terms')
-        pks_eo(ctx, 21758+133, 15987, 'sfx_standard.tmp')
-        pks_eo(ctx, 24849+45,  3002,  'sfx_mini.tmp')
-        pks_ii(ctx, 25356+14,  476, 0, 'strings_1')
-        pks_ii(ctx, 25645+49,  152, 0, 'strings_2')
+    if fctx.file_id=='zip2exe2.04g-swmkt':
+        pks_ii(fctx, 5017+99,   140, 4, 'intro')
+        pks_ii(fctx, 5897+5,    784, 4, 'usage+terms')
+        pks_eo(fctx, 21758+133, 15987, 'sfx_standard.tmp')
+        pks_eo(fctx, 24849+45,  3002,  'sfx_mini.tmp')
+        pks_ii(fctx, 25356+14,  476, 0, 'strings_1')
+        pks_ii(fctx, 25645+49,  152, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.04g-reg':
-        pks_ii(ctx, 5087+30,   141,  4, 'intro')
-        pks_ii(ctx, 5863+39,   784,  4, 'usage+terms')
-        pks_eo(ctx, 21236+17,  15349, 'sfx_standard.tmp')
-        pks_eo(ctx, 24143+113, 3002,  'sfx_mini.tmp')
-        pks_ii(ctx, 24723+9,   476,  0, 'strings_1')
-        pks_ii(ctx, 25009+55,  152,  0, 'strings_2')
+    if fctx.file_id=='zip2exe2.04g-reg':
+        pks_ii(fctx, 5087+30,   141,  4, 'intro')
+        pks_ii(fctx, 5863+39,   784,  4, 'usage+terms')
+        pks_eo(fctx, 21236+17,  15349, 'sfx_standard.tmp')
+        pks_eo(fctx, 24143+113, 3002,  'sfx_mini.tmp')
+        pks_ii(fctx, 24723+9,   476,  0, 'strings_1')
+        pks_ii(fctx, 25009+55,  152,  0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.04-reg-french':
-        pks_ii(ctx, 5051+69,   144, 4, 'intro')
-        pks_ii(ctx, 5950+19,   847, 4, 'usage+terms')
-        pks_eo(ctx, 22194+70,  16280, 'sfx_standard.tmp')
-        pks_eo(ctx, 25198+74,  3008,  'sfx_mini.tmp')
-        pks_ii(ctx, 25720+92,  532, 0, 'strings_1')
-        pks_ii(ctx, 26059+125, 192, 0, 'strings_2')
+    if fctx.file_id=='zip2exe2.04-reg-french':
+        pks_ii(fctx, 5051+69,   144, 4, 'intro')
+        pks_ii(fctx, 5950+19,   847, 4, 'usage+terms')
+        pks_eo(fctx, 22194+70,  16280, 'sfx_standard.tmp')
+        pks_eo(fctx, 25198+74,  3008,  'sfx_mini.tmp')
+        pks_ii(fctx, 25720+92,  532, 0, 'strings_1')
+        pks_ii(fctx, 26059+125, 192, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.50':
-        pks_ii(ctx, 26435+11,   142, 4, 'intro')
-        pks_ii(ctx, 27521+86,  1159, 4, 'usage+terms')
-        pks_eo(ctx, 23248-96,  16768, 'sfx_standard.tmp')
-        pks_eo(ctx, 26398-96,  3150,  'sfx_mini.tmp')
-        pks_ii(ctx, 28671+47,  476, 0, 'strings_1')
-        pks_ii(ctx, 28864+14,  152, 0, 'strings_2')
+    if fctx.file_id=='zip2exe2.50':
+        pks_ii(fctx, 26435+11,   142, 4, 'intro')
+        pks_ii(fctx, 27521+86,  1159, 4, 'usage+terms')
+        pks_eo(fctx, 23248-96,  16768, 'sfx_standard.tmp')
+        pks_eo(fctx, 26398-96,  3150,  'sfx_mini.tmp')
+        pks_ii(fctx, 28671+47,  476, 0, 'strings_1')
+        pks_ii(fctx, 28864+14,  152, 0, 'strings_2')
 
-    if ctx.file_id=='zip2exe2.50-reg':
-        pks_ii(ctx, 26538+84,   142,  4, 'intro')
-        pks_ii(ctx, 27705+12,   1093, 4, 'usage+terms')
-        pks_eo(ctx, 23234+95,   16945, 'sfx_standard.tmp')
-        pks_eo(ctx, 26394+86,   3150,  'sfx_mini.tmp')
-        pks_ii(ctx, 28753+77,   476,  0, 'strings_1')
-        pks_ii(ctx, 28941+49,   152,  0, 'strings_2')
+    if fctx.file_id=='zip2exe2.50-reg':
+        pks_ii(fctx, 26538+84,   142,  4, 'intro')
+        pks_ii(fctx, 27705+12,   1093, 4, 'usage+terms')
+        pks_eo(fctx, 23234+95,   16945, 'sfx_standard.tmp')
+        pks_eo(fctx, 26394+86,   3150,  'sfx_mini.tmp')
+        pks_ii(fctx, 28753+77,   476,  0, 'strings_1')
+        pks_ii(fctx, 28941+49,   152,  0, 'strings_2')
 
-    if ctx.file_id=='pkzipfix0.92':
-        pks_ii(ctx, 6840+102, 974, 3, 'usage+terms')
-        pks_ii(ctx, 6978+78, 113, 5, 'intro')
-        pks_ii(ctx, 7285+34, 81,  0, 'strings_1')
-        pks_ii(ctx, 7381+81, 142, 0, 'strings_2')
+    if fctx.file_id=='pkzipfix0.92':
+        pks_ii(fctx, 6840+102, 974, 3, 'usage+terms')
+        pks_ii(fctx, 6978+78, 113, 5, 'intro')
+        pks_ii(fctx, 7285+34, 81,  0, 'strings_1')
+        pks_ii(fctx, 7381+81, 142, 0, 'strings_2')
 
-    if ctx.file_id=='pkzipfix1.01':
-        pks_ii(ctx, 7469+17, 974, 3, 'usage+terms')
-        pks_ii(ctx, 7502+98, 113, 5, 'intro')
-        pks_ii(ctx, 7804+58, 78,  0, 'strings_1')
-        pks_ii(ctx, 7938+61, 137, 0, 'strings_2')
+    if fctx.file_id=='pkzipfix1.01':
+        pks_ii(fctx, 7469+17, 974, 3, 'usage+terms')
+        pks_ii(fctx, 7502+98, 113, 5, 'intro')
+        pks_ii(fctx, 7804+58, 78,  0, 'strings_1')
+        pks_ii(fctx, 7938+61, 137, 0, 'strings_2')
 
-    if ctx.file_id=='pkzipfix1.10':
-        pks_ii(ctx, 6944+69, 117, 3, 'intro')
-        pks_ii(ctx, 7921+75, 982, 5, 'usage+terms')
-        pks_ii(ctx, 8108+40, 138, 0, 'strings_1')
-        pks_ii(ctx, 8255+38, 145, 0, 'strings_2')
+    if fctx.file_id=='pkzipfix1.10':
+        pks_ii(fctx, 6944+69, 117, 3, 'intro')
+        pks_ii(fctx, 7921+75, 982, 5, 'usage+terms')
+        pks_ii(fctx, 8108+40, 138, 0, 'strings_1')
+        pks_ii(fctx, 8255+38, 145, 0, 'strings_2')
 
-    if ctx.file_id=='pkzipfix2.04c':
-        pks_ii(ctx, 7407+56,  119,  4, 'intro')
-        pks_ii(ctx, 8392+51,  979,  4, 'usage+terms')
-        pks_ii(ctx, 8576+22,  138,  0, 'strings_1')
-        pks_ii(ctx, 8649+103, 152,  0, 'strings_2')
+    if fctx.file_id=='pkzipfix2.04c':
+        pks_ii(fctx, 7407+56,  119,  4, 'intro')
+        pks_ii(fctx, 8392+51,  979,  4, 'usage+terms')
+        pks_ii(fctx, 8576+22,  138,  0, 'strings_1')
+        pks_ii(fctx, 8649+103, 152,  0, 'strings_2')
 
-    if ctx.file_id=='pkzipfix2.04e':
-        pks_ii(ctx, 7410+69,  119,  4, 'intro')
-        pks_ii(ctx, 8388+71,  979,  4, 'usage+terms')
-        pks_ii(ctx, 8511+103, 138,  0, 'strings_1')
-        pks_ii(ctx, 8720+54,  152,  0, 'strings_2')
+    if fctx.file_id=='pkzipfix2.04e':
+        pks_ii(fctx, 7410+69,  119,  4, 'intro')
+        pks_ii(fctx, 8388+71,  979,  4, 'usage+terms')
+        pks_ii(fctx, 8511+103, 138,  0, 'strings_1')
+        pks_ii(fctx, 8720+54,  152,  0, 'strings_2')
 
-    if ctx.file_id=='pkzipfix2.04g':
-        pks_ii(ctx, 7402+77,  119,  4, 'intro')
-        pks_ii(ctx, 8386+73,  979,  4, 'usage+terms')
-        pks_ii(ctx, 8517+97,  138,  0, 'strings_1')
-        pks_ii(ctx, 8725+47,  152,  0, 'strings_2')
+    if fctx.file_id=='pkzipfix2.04g':
+        pks_ii(fctx, 7402+77,  119,  4, 'intro')
+        pks_ii(fctx, 8386+73,  979,  4, 'usage+terms')
+        pks_ii(fctx, 8517+97,  138,  0, 'strings_1')
+        pks_ii(fctx, 8725+47,  152,  0, 'strings_2')
 
-    if ctx.file_id=='pkzipfix2.50':
-        pks_ii(ctx, 8253+75,  120,  4, 'intro')
-        pks_ii(ctx, 9356+32,  1058, 4, 'usage+terms')
-        pks_ii(ctx, 9534+65,  189,  0, 'strings_1')
-        pks_ii(ctx, 9731+21,  152,  0, 'strings_2')
+    if fctx.file_id=='pkzipfix2.50':
+        pks_ii(fctx, 8253+75,  120,  4, 'intro')
+        pks_ii(fctx, 9356+32,  1058, 4, 'usage+terms')
+        pks_ii(fctx, 9534+65,  189,  0, 'strings_1')
+        pks_ii(fctx, 9731+21,  152,  0, 'strings_2')
 
-    if ctx.file_id=='pkcfg2.04c-reg':
-        pks_ii(ctx, 26034+19, 3297, 0, 'strings_1')
+    if fctx.file_id=='pkcfg2.04c-reg':
+        pks_ii(fctx, 26034+19, 3297, 0, 'strings_1')
 
-    if ctx.file_id=='pkcfg2.04e-reg':
-        pks_ii(ctx, 26269+39, 3330, 0, 'strings_1')
+    if fctx.file_id=='pkcfg2.04e-reg':
+        pks_ii(fctx, 26269+39, 3330, 0, 'strings_1')
 
-    if ctx.file_id=='pkcfg2.04g-reg':
-        pks_ii(ctx, 26303+7,  3330, 0, 'strings_1')
+    if fctx.file_id=='pkcfg2.04g-reg':
+        pks_ii(fctx, 26303+7,  3330, 0, 'strings_1')
 
-    if ctx.file_id=='pkcfg2.04-reg-french':
-        pks_ii(ctx, 27270+56, 3702, 0, 'strings_1')
+    if fctx.file_id=='pkcfg2.04-reg-french':
+        pks_ii(fctx, 27270+56, 3702, 0, 'strings_1')
 
 # Read the header and the code image into memory.
-def pks_read_main2(ctx, inf):
+def pks_read_main2(ctx, fctx, inf):
     inf.seek(0, 2)
-    ctx.file_size = inf.tell()
+    fctx.file_size = inf.tell()
     inf.seek(0, 0)
 
-    ctx.exeheader = bytearray(inf.read(64))
+    fctx.exeheader = bytearray(inf.read(64))
 
-    sig = getu16_exeheader(ctx, 0)
+    sig = getu16_exeheader(ctx, fctx, 0)
     if (sig!=0x5a4d and sig!=0x4d5a):
-        ctx.errmsg = "Not an EXE file"
+        fctx.errmsg = "Not an EXE file"
         return
 
-    e_cblp = getu16_exeheader(ctx, 2)
-    e_cp = getu16_exeheader(ctx, 4)
+    e_cblp = getu16_exeheader(ctx, fctx, 2)
+    e_cp = getu16_exeheader(ctx, fctx, 4)
 
-    e_cparhdr = getu16_exeheader(ctx, 8)
-    ctx.codestart = e_cparhdr*16
+    e_cparhdr = getu16_exeheader(ctx, fctx, 8)
+    fctx.codestart = e_cparhdr*16
 
-    e_ip = getu16_exeheader(ctx, 20)
-    e_cs = gets16_exeheader(ctx, 22)
-    ctx.entrypoint_rel = 16*e_cs + e_ip  # Relative to codestart
+    e_ip = getu16_exeheader(ctx, fctx, 20)
+    e_cs = gets16_exeheader(ctx, fctx, 22)
+    fctx.entrypoint_rel = 16*e_cs + e_ip  # Relative to codestart
 
     if e_cblp==0:
-        ctx.codeend = 512 * e_cp
+        fctx.codeend = 512 * e_cp
     else:
-        ctx.codeend = 512 * (e_cp-1) + e_cblp
+        fctx.codeend = 512 * (e_cp-1) + e_cblp
 
-    if ctx.codeend > ctx.file_size:
-        ctx.codesize = ctx.file_size - ctx.codestart
-        ctx.errmsg = "Truncated EXE file"
+    if fctx.codeend > fctx.file_size:
+        fctx.codesize = fctx.file_size - fctx.codestart
+        fctx.errmsg = "Truncated EXE file"
         return
 
-    ctx.codesize = ctx.codeend - ctx.codestart
+    fctx.codesize = fctx.codeend - fctx.codestart
 
-    inf.seek(ctx.codestart, 0);
-    ctx.codeimage = bytearray(inf.read(ctx.codeend-ctx.codestart))
+    inf.seek(fctx.codestart, 0);
+    fctx.codeimage = bytearray(inf.read(fctx.codeend-fctx.codestart))
     inf.close()
 
-def pks_read_main(ctx):
-    inf = open(ctx.infilename, "rb")
-    pks_read_main2(ctx, inf)
+def pks_read_main(ctx, fctx, filename):
+    try:
+        inf = open(filename, "rb")
+    except:
+        fctx.errmsg = "Can't read file"
+        return
+
+    pks_read_main2(ctx, fctx, inf)
     inf.close()
 
-def pks_fingerprint(ctx):
-    print(ctx.pfx+'code start:', ctx.codestart)
-    print(ctx.pfx+'code end:', ctx.codeend)
-    print(ctx.pfx+'code size:', ctx.codesize)
-    if ctx.codesize > default_nbytes_to_fingerprint:
+def pks_printstartl(ctx):
+    if ctx.id_mode:
+        return
+    print(ctx.pfx, end='')
+
+def pks_printstr(ctx, str):
+    if ctx.id_mode:
+        return
+    print(str, end='')
+
+def pks_printendl(ctx):
+    if ctx.id_mode:
+        return
+    print('')
+
+def pks_line(ctx, str):
+    if ctx.id_mode:
+        return
+    pks_printstartl(ctx)
+    pks_printstr(ctx, str)
+    pks_printendl(ctx)
+
+def pks_fingerprint(ctx, fctx):
+    pks_line(ctx, f'code start: {fctx.codestart}')
+    pks_line(ctx, f'code end: {fctx.codeend}')
+    pks_line(ctx, f'code size: {fctx.codesize}')
+    if fctx.codesize > default_nbytes_to_fingerprint:
         nbytes_to_fingerprint = default_nbytes_to_fingerprint
     else:
-        nbytes_to_fingerprint = ctx.codesize
+        nbytes_to_fingerprint = fctx.codesize
 
     # In real PKWARE files, after PKLITE decompression if needed, I've never
     # seen the entry point to be close to the end of the code image.
@@ -673,49 +703,50 @@ def pks_fingerprint(ctx):
     # The purpose of such a patch is to replicate the "PSP signature" feature
     # of PKLITE, but that's not important. What's important is that, for small
     # files, it will mess up our fingerprinting scheme if we're not careful.
-    if (ctx.entrypoint_rel < nbytes_to_fingerprint) and \
-        (ctx.entrypoint_rel < ctx.codesize) and \
-        (ctx.entrypoint_rel+20 >= ctx.codesize):
-        print(ctx.pfx+'found likely %d-byte patch at end of code' % \
-            (ctx.codesize-ctx.entrypoint_rel))
-        nbytes_to_fingerprint = ctx.entrypoint_rel
+    if (fctx.entrypoint_rel < nbytes_to_fingerprint) and \
+        (fctx.entrypoint_rel < fctx.codesize) and \
+        (fctx.entrypoint_rel+20 >= fctx.codesize):
+        pks_line(ctx, 'found likely %d-byte patch at end of code' % \
+            (fctx.codesize-fctx.entrypoint_rel))
+        nbytes_to_fingerprint = fctx.entrypoint_rel
 
-    ctx.fingerprint = mycrc32(ctx.codeimage[0 : nbytes_to_fingerprint])
-    print(ctx.pfx+'fingerprint: 0x%08x' % (ctx.fingerprint))
+    fctx.fingerprint = mycrc32(fctx.codeimage[0 : nbytes_to_fingerprint])
+    pks_line(ctx, 'fingerprint: 0x%08x' % (fctx.fingerprint))
 
-def pks_find_file_id(ctx):
+def pks_find_file_id(ctx, fctx):
     for i in range(len(ctx.knownfiles)):
-        if ctx.knownfiles[i].fingerprint == ctx.fingerprint:
-            ctx.file_id = ctx.knownfiles[i].file_id
-            print(ctx.pfx+'file id:', ctx.file_id)
+        if ctx.knownfiles[i].fingerprint == fctx.fingerprint:
+            fctx.file_id = ctx.knownfiles[i].file_id
+            pks_line(ctx, f'file id: {fctx.file_id}')
             if ctx.knownfiles[i].warn1:
-                print(ctx.pfx+'Warning: Support for this file is incomplete')
+                pks_line(ctx, 'Warning: Support for this file is incomplete')
             if ctx.knownfiles[i].warn2:
-                print(ctx.pfx+'Warning: This file is recognized, but not supported')
+                pks_line(ctx, 'Warning: This file is recognized, but not supported')
             return
 
-    sigtest = ctx.exeheader[30:36]
+    sigtest = fctx.exeheader[30:36]
     if sigtest==b'PKLITE' or sigtest==b'PKlite':
-        print(ctx.pfx+'Note: This looks like a PKLITE-compressed file.')
-        print(ctx.pfx+'  It must be decompressed before it can be analyzed '+ \
+        pks_line(ctx, 'Note: This looks like a PKLITE-compressed file.')
+        pks_line(ctx, '  It must be decompressed before it can be analyzed '+ \
             'with this script.')
-        print(ctx.pfx+'  Suggest using Deark, with "-opt execomp" option.')
+        pks_line(ctx, '  Suggest using Deark, with "-opt execomp" option.')
+        fctx.file_id2 = 'pklited'
 
-    ctx.errmsg = 'Not a known file'
+    fctx.errmsg = 'Not a known file'
 
-def getbyte_with_pos_and_key(ctx):
-    b = getbyte_codeimage(ctx, ctx.pos)
-    ctx.pos += 1
-    b = b ^ ctx.key
-    ctx.key = (ctx.key+0xff) & 0xff
+def getbyte_with_pos_and_key(ctx, fctx):
+    b = getbyte_codeimage(ctx, fctx, fctx.pos)
+    fctx.pos += 1
+    b = b ^ fctx.key
+    fctx.key = (fctx.key+0xff) & 0xff
     return b
 
-def pks_decode_item(ctx, ii, s, convertNUL):
-    ctx.pos = ii.endpos - ii.ilen
-    ctx.key = ii.ilen & 0xff
+def pks_decode_item(ctx, fctx, ii, s, convertNUL):
+    fctx.pos = ii.endpos - ii.ilen
+    fctx.key = ii.ilen & 0xff
 
-    b0 = getbyte_with_pos_and_key(ctx)
-    b1 = getbyte_with_pos_and_key(ctx)
+    b0 = getbyte_with_pos_and_key(ctx, fctx)
+    b1 = getbyte_with_pos_and_key(ctx, fctx)
 
     for i in range(ii.ilen):
         if ii.bshift==0:
@@ -729,26 +760,26 @@ def pks_decode_item(ctx, ii, s, convertNUL):
         s.append(ob)
         b0 = b1
 
-        b1 = getbyte_with_pos_and_key(ctx)
+        b1 = getbyte_with_pos_and_key(ctx, fctx)
 
-def pks_decode_and_print_string_item(ctx, ii):
+def pks_decode_and_print_string_item(ctx, fctx, ii):
     print(ctx.pfx+'item: %s (%d-%d,%d)' % (ii.item_id, ii.endpos, ii.ilen, \
         ii.bshift))
     s = bytearray()
-    pks_decode_item(ctx, ii, s, True)
+    pks_decode_item(ctx, fctx, ii, s, True)
     print(s.decode(encoding='cp437'))
 
-def pks_print_decoded_file(ctx, key, bshift):
+def pks_print_decoded_file(ctx, fctx, key, bshift):
     s = bytearray()
-    ctx.pos = 0
-    s_pos = ctx.pos
-    ctx.key = key
-    s_key = ctx.key
+    fctx.pos = 0
+    s_pos = fctx.pos
+    fctx.key = key
+    s_key = fctx.key
 
-    b0 = getbyte_with_pos_and_key(ctx)
-    b1 = getbyte_with_pos_and_key(ctx)
+    b0 = getbyte_with_pos_and_key(ctx, fctx)
+    b1 = getbyte_with_pos_and_key(ctx, fctx)
 
-    for i in range(ctx.codeend-ctx.codestart-10):
+    for i in range(fctx.codeend-fctx.codestart-10):
         if bshift==0:
             ob = b0
         else:
@@ -759,99 +790,143 @@ def pks_print_decoded_file(ctx, key, bshift):
             if len(s)>=100:
                 print("%d+%d %s" % (s_pos, s_key, s.decode(encoding='cp437')))
                 s.clear()
-                s_pos = ctx.pos
-                s_key = ctx.key
+                s_pos = fctx.pos
+                s_key = fctx.key
 
         b0 = b1
-        b1 = getbyte_with_pos_and_key(ctx)
+        b1 = getbyte_with_pos_and_key(ctx, fctx)
 
     print(s.decode(encoding='cp437'))
 
-def pks_decode_blob_to_file(ctx, ii):
+def pks_decode_blob_to_file(ctx, fctx, ii):
     s = bytearray()
-    pks_decode_item(ctx, ii, s, False)
+    pks_decode_item(ctx, fctx, ii, s, False)
     print(ctx.pfx+'Writing', ii.filename)
     outf = open(ii.filename, "wb")
     outf.write(s)
     outf.close()
 
-def pks_process_strings(ctx):
-    for i in range(len(ctx.items)):
-        pks_decode_and_print_string_item(ctx, ctx.items[i])
+def pks_process_strings(ctx, fctx):
+    for i in range(len(fctx.items)):
+        pks_decode_and_print_string_item(ctx, fctx, fctx.items[i])
 
-    if len(ctx.embedded_objects)>0 and not ctx.want_embedded_objects:
-        print(ctx.pfx+'This file has embedded objects. Use -e to extract them.')
+    if len(fctx.embedded_objects)>0 and not ctx.want_embedded_objects:
+        pks_line(ctx, 'This file has embedded objects. Use -e to extract them.')
 
 def usage():
     print('usage: pkstrings.py [options] <infile>')
+    print('       pkstrings.py -i [options] <infile...>')
+    print('Options:')
+    print(' -i: ID-only mode')
+    print(' -e: Extract embedded objects')
 
-def pks_process_embedded_objects(ctx):
-    for ii in ctx.embedded_objects:
-        pks_decode_blob_to_file(ctx, ii)
+def pks_process_embedded_objects(ctx, fctx):
+    for ii in fctx.embedded_objects:
+        pks_decode_blob_to_file(ctx, fctx, ii)
 
-def pks_process_file(ctx):
+def pks_print_oneline_output(ctx, fctx, filename):
+    if hasattr(fctx, 'fingerprint'):
+        x = fctx.fingerprint
+    else:
+        x = 0
+    print('%08x' % (x), end='')
+    print(f'|fn={filename}', end='')
+
+    if hasattr(fctx, 'codesize'):
+        x = fctx.codesize
+    else:
+        x = 0
+    print('|sz=%d' % (x), end='')
+
+    if hasattr(fctx, 'file_id'):
+        x = fctx.file_id
+    elif hasattr(fctx, 'file_id2'):
+        x = fctx.file_id2
+    elif fctx.errmsg!="":
+        x = fctx.errmsg
+    else:
+        x = '?'
+    print(f'|id={x}', end='')
+
+    print('')
+
+def pks_process_file(ctx, fctx, filename):
     pks_init_knownfiles(ctx)
 
-    if ctx.errmsg=='':
-        pks_read_main(ctx)
+    if fctx.errmsg=='':
+        pks_read_main(ctx, fctx, filename)
 
-    if ctx.errmsg=='':
-        pks_fingerprint(ctx)
+    if fctx.errmsg=='':
+        pks_fingerprint(ctx, fctx)
 
-    if ctx.errmsg=='':
-        pks_find_file_id(ctx)
+    if fctx.errmsg=='':
+        pks_find_file_id(ctx, fctx)
 
-    if ctx.errmsg=='':
-        pks_init_items(ctx)
+    if ctx.id_mode:
+        pks_print_oneline_output(ctx, fctx, filename)
 
-    if ctx.errmsg=='' and not ctx.want_embedded_objects:
-        pks_process_strings(ctx)
+    if (not ctx.id_mode) and fctx.errmsg=='':
+        pks_init_items(ctx, fctx)
 
-    if ctx.errmsg=='' and ctx.want_embedded_objects:
-        pks_process_embedded_objects(ctx)
+    if (not ctx.id_mode) and fctx.errmsg=='' and not ctx.want_embedded_objects:
+        pks_process_strings(ctx, fctx)
 
-def pks_scan_1test(ctx, startkey, bshift):
+    if (not ctx.id_mode) and fctx.errmsg=='' and ctx.want_embedded_objects:
+        pks_process_embedded_objects(ctx, fctx)
+
+def pks_scan_1test(ctx, fctx, startkey, bshift):
     print(ctx.pfx+'TEST', startkey, bshift)
-    pks_print_decoded_file(ctx, startkey, bshift)
+    pks_print_decoded_file(ctx, fctx, startkey, bshift)
 
-def pks_scan_file(ctx):
-    pks_read_main(ctx)
-    if ctx.errmsg!='':
+def pks_scan_file(ctx, fctx, filename):
+    pks_read_main(ctx, fctx, filename)
+    if fctx.errmsg!='':
         return
 
     for sh in range(8):
         for key in range(256):
-            pks_scan_1test(ctx, key, sh)
+            pks_scan_1test(ctx, fctx, key, sh)
 
 def main():
     ctx = context()
     ctx.pfx = '### '
     ctx.want_scan = False
+    ctx.id_mode = False
     ctx.want_embedded_objects = False
+    infilenames = []
 
-    xcount = 0
     for a1 in range(1, len(sys.argv)):
         arg = sys.argv[a1]
         if arg[0:1]=='-':
             if arg=='-scan':
                 ctx.want_scan = True
-            if arg=='-e':
+            elif arg=='-i':
+                ctx.id_mode = True
+            elif arg=='-e':
                 ctx.want_embedded_objects = True
+            else:
+                print(f'Unknown option {arg}')
+                return
             continue
-        xcount += 1
-        if xcount==1:
-            ctx.infilename = arg
+        infilenames.append(arg)
 
-    if xcount!=1:
+    if ctx.id_mode:
+        ctx.want_scan = False
+        ctx.want_embedded_objects = False
+
+    if len(infilenames)!=1 and not ctx.id_mode:
         usage()
         return
 
-    if ctx.want_scan:
-        pks_scan_file(ctx)
-    else:
-        pks_process_file(ctx)
+    for fn in infilenames:
+        fctx = file_context(ctx)
 
-    if ctx.errmsg!='':
-        print(ctx.pfx+'Error:', ctx.errmsg)
+        if ctx.want_scan:
+            pks_scan_file(ctx, fctx, fn)
+        else:
+            pks_process_file(ctx, fctx, fn)
+
+        if fctx.errmsg!='':
+            pks_line(ctx, f'Error: {fctx.errmsg}')
 
 main()
