@@ -47,11 +47,12 @@ class item:
         self.item_id = id
 
 class knownfile:
-    def __init__(self, file_id, fingerprint, warn1, warn2):
+    def __init__(self, file_id, fingerprint, warn1, warn2, warn3):
         self.file_id = file_id
         self.fingerprint = fingerprint
         self.warn1 = warn1
         self.warn2 = warn2
+        self.warn3 = warn3
 
 def getbyte_codeimage(ctx, fctx, offset):
     return fctx.codeimage[offset]
@@ -66,8 +67,8 @@ def gets16_exeheader(ctx, fctx, offset):
         val -= 0x10000
     return val
 
-def pks_add_new_knownfile(ctx, file_id, fingerprint, warn1=False, warn2=False):
-    ff = knownfile(file_id, fingerprint, warn1, warn2)
+def pks_add_new_knownfile(ctx, file_id, fingerprint, warn1=False, warn2=False, warn3=False):
+    ff = knownfile(file_id, fingerprint, warn1, warn2, warn3)
     ctx.knownfiles.append(ff)
 
 def pks_init_knownfiles(ctx):
@@ -77,6 +78,7 @@ def pks_init_knownfiles(ctx):
     # (There is no zipsfx1.02.)
     pks_add_new_knownfile(ctx, 'zipsfx1.10', 0xf1ac0279, warn2=True)
     pks_add_new_knownfile(ctx, 'zipsfx1.10-export', 0x1afde3b7, warn2=True)
+    pks_add_new_knownfile(ctx, 'zipsfx1.11-IBM', 0xf3008c11, warn3=True)
     pks_add_new_knownfile(ctx, 'zipsfx2.04c', 0xde4cabec)
     pks_add_new_knownfile(ctx, 'zipsfx2.04c-reg', 0xfb93f922)
     pks_add_new_knownfile(ctx, 'zipsfx2.04e', 0x72b5183a)
@@ -90,12 +92,16 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'zipsfx2.50', 0x50b92554)
     pks_add_new_knownfile(ctx, 'zipsfx2.50-reg', 0xf6690492)
 
+    pks_add_new_knownfile(ctx, 'pkzip0.80', 0x43eeabaf, warn3=True)
     pks_add_new_knownfile(ctx, 'pkzip0.90', 0xa6762e60)
     pks_add_new_knownfile(ctx, 'pkzip0.92', 0x3d39db50)
     pks_add_new_knownfile(ctx, 'pkzip1.01', 0x6df9fa67)
     pks_add_new_knownfile(ctx, 'pkzip1.02', 0xaf358298)
     pks_add_new_knownfile(ctx, 'pkzip1.10', 0xbd3c0723)
     pks_add_new_knownfile(ctx, 'pkzip1.10-export', 0x16788efe)
+    pks_add_new_knownfile(ctx, 'pkzip1.10-MS', 0x5a5b5ba6, warn3=True)
+    pks_add_new_knownfile(ctx, 'pkzip1.11-IBM', 0x4cc0fb65, warn3=True)
+    pks_add_new_knownfile(ctx, 'pkzip1.93', 0xc76976f4, warn3=True)
     pks_add_new_knownfile(ctx, 'pkzip2.04c', 0x60788bda, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.04c-reg', 0xb2c339bf, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.04e', 0x75ea90e7, warn1=True)
@@ -109,12 +115,15 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkzip2.50', 0x3a199e25, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.50-reg', 0x294e9e9f, warn1=True)
 
+    pks_add_new_knownfile(ctx, 'pkunzip0.80', 0xf96a8c86, warn3=True)
     pks_add_new_knownfile(ctx, 'pkunzip0.90', 0xa7edca44)
     pks_add_new_knownfile(ctx, 'pkunzip0.92', 0xa0bdf7d1)
     pks_add_new_knownfile(ctx, 'pkunzip1.01', 0x7423970a)
     pks_add_new_knownfile(ctx, 'pkunzip1.02', 0x9f66f20e)
     pks_add_new_knownfile(ctx, 'pkunzip1.10', 0x8a352fe4)
     pks_add_new_knownfile(ctx, 'pkunzip1.10-export', 0x4f000d45)
+    pks_add_new_knownfile(ctx, 'pkunzip1.10-MS', 0x43cb5620, warn3=True)
+    pks_add_new_knownfile(ctx, 'pkunzip1.93', 0xbe66e241, warn3=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04c', 0x50280eea, warn1=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04c-reg', 0x5d9698f3, warn2=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04e', 0xb886fbb4, warn1=True)
@@ -737,6 +746,9 @@ def pks_find_file_id(ctx, fctx):
                 pks_line(ctx, 'Warning: Support for this file is incomplete')
             if ctx.knownfiles[i].warn2:
                 pks_line(ctx, 'Warning: This file is recognized, but not supported')
+            if ctx.knownfiles[i].warn3:
+                pks_line(ctx, 'Warning: This file is recognized, but not known to '+ \
+                    'contain obfuscated strings')
             return
 
     sigtest = fctx.exeheader[30:36]
