@@ -97,7 +97,7 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkzip1.10', 0xbd3c0723)
     pks_add_new_knownfile(ctx, 'pkzip1.10-export', 0x16788efe)
     pks_add_new_knownfile(ctx, 'pkzip2.04c', 0x60788bda, warn1=True)
-    pks_add_new_knownfile(ctx, 'pkzip2.04c-reg', 0xb2c339bf, warn2=True)
+    pks_add_new_knownfile(ctx, 'pkzip2.04c-reg', 0xb2c339bf, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.04e', 0x75ea90e7, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.04e-reg', 0x84cc47aa, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.04g', 0x42b0cb79, warn1=True)
@@ -105,9 +105,9 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkzip2.04g-reg', 0xc2ecee66, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.04g-reg-swmkt', 0xc4d2985b, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.04-reg-french', 0xd24d95bc, warn1=True)
-    pks_add_new_knownfile(ctx, 'pkzip2.06-IBM', 0xe2d25046, warn2=True)
+    pks_add_new_knownfile(ctx, 'pkzip2.06-IBM', 0xe2d25046, warn1=True)
     pks_add_new_knownfile(ctx, 'pkzip2.50', 0x3a199e25, warn1=True)
-    pks_add_new_knownfile(ctx, 'pkzip2.50-reg', 0x294e9e9f, warn2=True)
+    pks_add_new_knownfile(ctx, 'pkzip2.50-reg', 0x294e9e9f, warn1=True)
 
     pks_add_new_knownfile(ctx, 'pkunzip0.90', 0xa7edca44)
     pks_add_new_knownfile(ctx, 'pkunzip0.92', 0xa0bdf7d1)
@@ -331,6 +331,11 @@ def pks_init_items(ctx, fctx):
         pks_ii(fctx, 53690-368,  152,  0, 'strings_2')
         pks_ii(fctx, 54438-368,  748,  0, 'strings_3')
 
+    if fctx.file_id=='pkzip2.04c-reg':
+        pks_ii(fctx, 52875+80,   1593, 0, 'strings_1')
+        pks_ii(fctx, 53902+102,  152,  0, 'strings_2')
+        pks_ii(fctx, 54676+76,   748,  0, 'strings_3')
+
     if fctx.file_id=='pkzip2.04e':
         pks_ii(fctx, 53749+30, 1707, 0, 'strings_1')
         pks_ii(fctx, 54941+89, 152,  0, 'strings_2')
@@ -366,10 +371,20 @@ def pks_init_items(ctx, fctx):
         pks_ii(fctx, 55676+36, 192,  0, 'strings_2')
         pks_ii(fctx, 56562+36, 886,  0, 'strings_3')
 
+    if fctx.file_id=='pkzip2.06-IBM':
+        pks_ii(fctx, 63212+4,  1708, 0, 'strings_1')
+        pks_ii(fctx, 63368+28, 152,  0, 'strings_2')
+        pks_ii(fctx, 64172+38, 814,  0, 'strings_3')
+
     if fctx.file_id=='pkzip2.50':
         pks_ii(fctx, 64659+46, 2043, 0, 'strings_1')
         pks_ii(fctx, 64808+66, 152,  0, 'strings_2')
         pks_ii(fctx, 65717+67, 876,  0, 'strings_3')
+
+    if fctx.file_id=='pkzip2.50-reg':
+        pks_ii(fctx, 65747+24, 2043, 0, 'strings_1')
+        pks_ii(fctx, 65915+25, 152,  0, 'strings_2')
+        pks_ii(fctx, 66771+79, 876,  0, 'strings_3')
 
     if fctx.file_id=='pkunzip0.90':
         pks_ii(fctx, 14609+53,  438, 4, 'reg_info')
