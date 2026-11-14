@@ -174,9 +174,9 @@ def pks_ii(fctx, endpos, ilen, bshift, id):
     fctx.items.append(ii)
 
 # (pks_add_new_embedded_object)
-def pks_eo(fctx, endpos, ilen, filename):
-    ii = item(endpos, ilen, 0, '_embedded_object')
-    ii.filename = filename
+def pks_eo(fctx, endpos, ilen, id):
+    ii = item(endpos, ilen, 0, id)
+    ii.filename = id + ".tmp"
     fctx.embedded_objects.append(ii)
 
 def pks_init_items(ctx, fctx):
@@ -469,96 +469,96 @@ def pks_init_items(ctx, fctx):
         # Note: Any strings inside the "sfx" objects are artifacts
         # from the embedded SFX modules, not strings used by zip2exe. They
         # should not be listed here.
-        pks_eo(fctx, 8598-512,  2934,  'sfx_mini.tmp')
-        pks_eo(fctx, 21382-512, 12784, 'sfx_standard.tmp')
+        pks_eo(fctx, 8598-512,  2934,  'sfx_mini')
+        pks_eo(fctx, 21382-512, 12784, 'sfx_standard')
         pks_ii(fctx, 21099+15,  234, 0, 'strings_1')
         pks_ii(fctx, 21162+97,  145, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe1.10-export':
         pks_ii(fctx, 4355+41,   140, 4, 'intro')
         pks_ii(fctx, 5041+97,   741, 3, 'usage+terms')
-        pks_eo(fctx, 8598-512,  2934,  'sfx_mini.tmp')
-        pks_eo(fctx, 20620-512, 12022, 'sfx_standard.tmp')
+        pks_eo(fctx, 8598-512,  2934,  'sfx_mini')
+        pks_eo(fctx, 20620-512, 12022, 'sfx_standard')
         pks_ii(fctx, 20332+20,  234, 0, 'strings_1')
         pks_ii(fctx, 20445+52,  145, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.04c':
         pks_ii(fctx, 5028+72,  140, 4, 'intro')
         pks_ii(fctx, 5805+81,  784, 4, 'usage+terms')
-        pks_eo(fctx, 21531-80,  15563, 'sfx_standard.tmp')
-        pks_eo(fctx, 24534-80,  3002,  'sfx_mini.tmp')
+        pks_eo(fctx, 21531-80,  15563, 'sfx_standard')
+        pks_eo(fctx, 24534-80,  3002,  'sfx_mini')
         pks_ii(fctx, 24848+82,  476, 0, 'strings_1')
         pks_ii(fctx, 25145+109, 152, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.04c-reg':
         pks_ii(fctx, 5089+12,   141, 4, 'intro')
         pks_ii(fctx, 5878+8,    784, 4, 'usage+terms')
-        pks_eo(fctx, 20910+120, 15142, 'sfx_standard.tmp')
-        pks_eo(fctx, 23970+62,  3002,  'sfx_mini.tmp')
+        pks_eo(fctx, 20910+120, 15142, 'sfx_standard')
+        pks_eo(fctx, 23970+62,  3002,  'sfx_mini')
         pks_ii(fctx, 24439+69,  476, 0, 'strings_1')
         pks_ii(fctx, 24702+138, 152, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.04e':
         pks_ii(fctx, 23825+75,  140, 4, 'intro')
         pks_ii(fctx, 24657+31,  786, 4, 'usage+terms')
-        pks_eo(fctx, 20825-80,  15769, 'sfx_standard.tmp')
-        pks_eo(fctx, 23828-80,  3002,  'sfx_mini.tmp')
+        pks_eo(fctx, 20825-80,  15769, 'sfx_standard')
+        pks_eo(fctx, 23828-80,  3002,  'sfx_mini')
         pks_ii(fctx, 25154+12,  476, 0, 'strings_1')
         pks_ii(fctx, 25389+101, 152, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.04e-reg':
         pks_ii(fctx, 5087+30,   141, 4, 'intro')
         pks_ii(fctx, 5865+39,   786, 4, 'usage+terms')
-        pks_eo(fctx, 21236+32,  15348, 'sfx_standard.tmp')
-        pks_eo(fctx, 24194+76,  3002,  'sfx_mini.tmp')
+        pks_eo(fctx, 21236+32,  15348, 'sfx_standard')
+        pks_eo(fctx, 24194+76,  3002,  'sfx_mini')
         pks_ii(fctx, 24746+2,   476, 0, 'strings_1')
         pks_ii(fctx, 24986+94,  152, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.04g':
         pks_ii(fctx, 5033+83,   140, 4, 'intro')
         pks_ii(fctx, 5802+100,  784, 4, 'usage+terms')
-        pks_eo(fctx, 21754-80,  15770, 'sfx_standard.tmp')
-        pks_eo(fctx, 24756-80,  3002,  'sfx_mini.tmp')
+        pks_eo(fctx, 21754-80,  15770, 'sfx_standard')
+        pks_eo(fctx, 24756-80,  3002,  'sfx_mini')
         pks_ii(fctx, 25097+55,  476, 0, 'strings_1')
         pks_ii(fctx, 25369+107, 152, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.04g-swmkt':
         pks_ii(fctx, 5017+99,   140, 4, 'intro')
         pks_ii(fctx, 5897+5,    784, 4, 'usage+terms')
-        pks_eo(fctx, 21758+133, 15987, 'sfx_standard.tmp')
-        pks_eo(fctx, 24849+45,  3002,  'sfx_mini.tmp')
+        pks_eo(fctx, 21758+133, 15987, 'sfx_standard')
+        pks_eo(fctx, 24849+45,  3002,  'sfx_mini')
         pks_ii(fctx, 25356+14,  476, 0, 'strings_1')
         pks_ii(fctx, 25645+49,  152, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.04g-reg':
         pks_ii(fctx, 5087+30,   141,  4, 'intro')
         pks_ii(fctx, 5863+39,   784,  4, 'usage+terms')
-        pks_eo(fctx, 21236+17,  15349, 'sfx_standard.tmp')
-        pks_eo(fctx, 24143+113, 3002,  'sfx_mini.tmp')
+        pks_eo(fctx, 21236+17,  15349, 'sfx_standard')
+        pks_eo(fctx, 24143+113, 3002,  'sfx_mini')
         pks_ii(fctx, 24723+9,   476,  0, 'strings_1')
         pks_ii(fctx, 25009+55,  152,  0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.04-reg-french':
         pks_ii(fctx, 5051+69,   144, 4, 'intro')
         pks_ii(fctx, 5950+19,   847, 4, 'usage+terms')
-        pks_eo(fctx, 22194+70,  16280, 'sfx_standard.tmp')
-        pks_eo(fctx, 25198+74,  3008,  'sfx_mini.tmp')
+        pks_eo(fctx, 22194+70,  16280, 'sfx_standard')
+        pks_eo(fctx, 25198+74,  3008,  'sfx_mini')
         pks_ii(fctx, 25720+92,  532, 0, 'strings_1')
         pks_ii(fctx, 26059+125, 192, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.50':
         pks_ii(fctx, 26435+11,   142, 4, 'intro')
         pks_ii(fctx, 27521+86,  1159, 4, 'usage+terms')
-        pks_eo(fctx, 23248-96,  16768, 'sfx_standard.tmp')
-        pks_eo(fctx, 26398-96,  3150,  'sfx_mini.tmp')
+        pks_eo(fctx, 23248-96,  16768, 'sfx_standard')
+        pks_eo(fctx, 26398-96,  3150,  'sfx_mini')
         pks_ii(fctx, 28671+47,  476, 0, 'strings_1')
         pks_ii(fctx, 28864+14,  152, 0, 'strings_2')
 
     if fctx.file_id=='zip2exe2.50-reg':
         pks_ii(fctx, 26538+84,   142,  4, 'intro')
         pks_ii(fctx, 27705+12,   1093, 4, 'usage+terms')
-        pks_eo(fctx, 23234+95,   16945, 'sfx_standard.tmp')
-        pks_eo(fctx, 26394+86,   3150,  'sfx_mini.tmp')
+        pks_eo(fctx, 23234+95,   16945, 'sfx_standard')
+        pks_eo(fctx, 26394+86,   3150,  'sfx_mini')
         pks_ii(fctx, 28753+77,   476,  0, 'strings_1')
         pks_ii(fctx, 28941+49,   152,  0, 'strings_2')
 
@@ -799,6 +799,8 @@ def pks_print_decoded_file(ctx, fctx, key, bshift):
     print(s.decode(encoding='cp437'))
 
 def pks_decode_blob_to_file(ctx, fctx, ii):
+    print(ctx.pfx+'embedded object: %s (%d-%d,%d)' % (ii.item_id, ii.endpos, \
+        ii.ilen, ii.bshift))
     s = bytearray()
     pks_decode_item(ctx, fctx, ii, s, False)
     print(ctx.pfx+'Writing', ii.filename)
