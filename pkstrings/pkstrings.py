@@ -168,9 +168,11 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkzipfix2.50', 0x816fdbf0)
     # (There is no unique pkzipfix2.50-reg.)
 
-    pks_add_new_knownfile(ctx, 'putav2.04c-reg', 0x3aa17e83, warn2=True)
-    pks_add_new_knownfile(ctx, 'putav2.04e-reg', 0xa9d0ba3d, warn2=True)
-    pks_add_new_knownfile(ctx, 'putav2.04g-reg', 0x0c68b6ff, warn2=True)
+    pks_add_new_knownfile(ctx, 'putav1.10', 0x2bc77814, warn2=True)
+    pks_add_new_knownfile(ctx, 'putav2.04c-reg', 0xf9f4f7ce, warn3=True)
+    pks_add_new_knownfile(ctx, 'putav2.04e-reg', 0x33ce407b, warn3=True)
+    pks_add_new_knownfile(ctx, 'putav2.04g-reg', 0x019de59d, warn3=True)
+    pks_add_new_knownfile(ctx, 'putav2.50-reg', 0x27ed83e5, warn3=True)
 
     pks_add_new_knownfile(ctx, 'pkcfg2.04c-reg', 0x88c81c55)
     pks_add_new_knownfile(ctx, 'pkcfg2.04e-reg', 0xe4eff6c2)
@@ -751,6 +753,7 @@ def pks_find_file_id(ctx, fctx):
                     'contain obfuscated strings')
             return
 
+    # TODO: Better PKLITE detection.
     sigtest = fctx.exeheader[30:36]
     if sigtest==b'PKLITE' or sigtest==b'PKlite':
         pks_line(ctx, 'Note: This looks like a PKLITE-compressed file.')
