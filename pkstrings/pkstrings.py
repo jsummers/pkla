@@ -739,6 +739,39 @@ def pks_fingerprint(ctx, fctx):
     fctx.fingerprint = mycrc32(fctx.codeimage[0 : nbytes_to_fingerprint])
     pks_line(ctx, 'fingerprint: 0x%08x' % (fctx.fingerprint))
 
+def pks_on_pklite_detected(ctx, fctx):
+    pks_line(ctx, 'Note: This looks like a PKLITE-compressed file.')
+    pks_line(ctx, '  It must be decompressed before it can be analyzed '+ \
+        'with this script.')
+    pks_line(ctx, '  Suggest using Deark, with "-opt execomp" option.')
+    fctx.file_id2 = 'pklited'
+
+def pks_look_for_execomp(ctx, fctx):
+    # TODO: Better PKLITE detection.
+    if len(fctx.codeimage) < 15:
+        return
+    if fctx.codeimage[0]==0xb8 and \
+        fctx.codeimage[3]==0xba:
+        if fctx.codeimage[6:15]==b'\x8c\xdb\x03\xd8\x3b\x1e\x02\x00\x73':
+            pks_on_pklite_detected(ctx, fctx)
+            return
+        if fctx.codeimage[6:14]==b'\x05\x00\x00\x3b\x06\x02\x00\x73':
+            pks_on_pklite_detected(ctx, fctx)
+            return
+        if fctx.codeimage[6:14]==b'\x05\x00\x00\x3b\x06\x02\x00\x72':
+            pks_on_pklite_detected(ctx, fctx)
+            return
+    if fctx.codeimage[0]==0x50 and \
+        fctx.codeimage[1]==0xb8 and \
+        fctx.codeimage[4]==0xba:
+        if fctx.codeimage[7:15]==b'\x05\x00\x00\x3b\x06\x02\x00\x72':
+            pks_on_pklite_detected(ctx, fctx)
+            return
+    sigtest = fctx.exeheader[30:36]
+    if sigtest==b'PKLITE' or sigtest==b'PKlite':
+        pks_on_pklite_detected(ctx, fctx)
+        return
+
 def pks_find_file_id(ctx, fctx):
     for i in range(len(ctx.knownfiles)):
         if ctx.knownfiles[i].fingerprint == fctx.fingerprint:
@@ -753,14 +786,7 @@ def pks_find_file_id(ctx, fctx):
                     'contain obfuscated strings')
             return
 
-    # TODO: Better PKLITE detection.
-    sigtest = fctx.exeheader[30:36]
-    if sigtest==b'PKLITE' or sigtest==b'PKlite':
-        pks_line(ctx, 'Note: This looks like a PKLITE-compressed file.')
-        pks_line(ctx, '  It must be decompressed before it can be analyzed '+ \
-            'with this script.')
-        pks_line(ctx, '  Suggest using Deark, with "-opt execomp" option.')
-        fctx.file_id2 = 'pklited'
+    pks_look_for_execomp(ctx, fctx)
 
     fctx.errmsg = 'Not a known file'
 
