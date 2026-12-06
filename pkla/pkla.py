@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 # pkla.py
-# Version 2026.10.17+
+# Version 2026.12.06+
 # by Jason Summers
 #
 # A script to parse a PKLITE-compressed DOS EXE or COM file, and
@@ -1316,6 +1316,8 @@ def pkl_fingerprint_COM(ctx):
                 ctx.createdby.set(prod+'2.01')
             else:
                 ctx.createdby.set(prod+'1.50-2.01')
+                if ctx.ver_reported.val==0x133:
+                    ctx.tags.append('UCF/TEDSUO II hack')
     if not ctx.createdby.val_known:
         if ctx.intro.segclass.val=='COM-1.00like':
             x = getbyte(ctx, ctx.decompr.pos.val+136)
@@ -1417,6 +1419,8 @@ def pkl_fingerprint(ctx):
                 ctx.createdby.set(prod+'2.01')
             else:
                 ctx.createdby.set(prod+'1.50-2.01')
+                if ctx.ver_reported.val==0x133:
+                    ctx.tags.append('UCF/TEDSUO II hack')
 
 def report_exe_specific(ctx):
     print(ctx.p_INFO+'code start:', ctx.codestart.getpr())
