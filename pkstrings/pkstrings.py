@@ -761,6 +761,17 @@ def pks_on_pklite_detected(ctx, fctx):
     pks_line(ctx, '  Suggest using Deark, with "-opt execomp" option.')
     fctx.file_id2 = 'pklited'
 
+def pks_on_other_execomp_detected(ctx, fctx, cmpname):
+    # FIXME?: For a file that is recognized, the phrasing of this message,
+    # combined with other messages, is not always elegant.
+    # (One solution would be to never recognize such files.)
+    pks_line(ctx, f'Note: This file uses executable compression ({cmpname}).')
+    pks_line(ctx, '  It must be decompressed before it can be analyzed '+ \
+        'with this script.')
+    pks_line(ctx, '  (Most files of this type do not contain obfuscated '+ \
+        'strings.)')
+    fctx.file_id2 = 'execomp'
+
 def pks_look_for_execomp(ctx, fctx):
     # TODO: Better PKLITE detection.
     if len(fctx.codeimage) < 15:
@@ -782,28 +793,45 @@ def pks_look_for_execomp(ctx, fctx):
         if fctx.codeimage[7:15]==b'\x05\x00\x00\x3b\x06\x02\x00\x72':
             pks_on_pklite_detected(ctx, fctx)
             return
+
+    # For example, PKSFX files from PKZIP 1.10.
+    if fctx.codeimage[0:16]==b'\xfc\x2e\x8c\x0e\x6f\x04\xa1\x02' + \
+        b'\x00\x8c\xcb\x81\xc3\x00\x08\x3b':
+        pks_on_other_execomp_detected(ctx, fctx, "old PKWARE method")
+        return
+
     sigtest = fctx.exeheader[30:36]
     if sigtest==b'PKLITE' or sigtest==b'PKlite':
         pks_on_pklite_detected(ctx, fctx)
         return
 
 def pks_find_file_id(ctx, fctx):
+    found_flag = False
+    check_for_execomp = True
+
     for i in range(len(ctx.knownfiles)):
+        if found_flag:
+            break
         if ctx.knownfiles[i].fingerprint == fctx.fingerprint:
             fctx.file_id = ctx.knownfiles[i].file_id
+            found_flag = True
+            check_for_execomp = False
             pks_line(ctx, f'file id: {fctx.file_id}')
             if ctx.knownfiles[i].warn1:
-                pks_line(ctx, 'Warning: Support for this file is incomplete')
+                pks_line(ctx, 'Warning: Support for this file is incomplete.')
             if ctx.knownfiles[i].warn2:
-                pks_line(ctx, 'Warning: This file is recognized, but not supported')
+                pks_line(ctx, 'Warning: This file is recognized, but not supported.')
+                check_for_execomp = True
             if ctx.knownfiles[i].warn3:
                 pks_line(ctx, 'Warning: This file is recognized, but not known to '+ \
-                    'contain obfuscated strings')
-            return
+                    'contain obfuscated strings.')
+                check_for_execomp = True
 
-    pks_look_for_execomp(ctx, fctx)
+    if check_for_execomp:
+        pks_look_for_execomp(ctx, fctx)
 
-    fctx.errmsg = 'Not a known file'
+    if not found_flag:
+        fctx.errmsg = 'Not a known file'
 
 def getbyte_with_pos_and_key(ctx, fctx):
     b = getbyte_codeimage(ctx, fctx, fctx.pos)
