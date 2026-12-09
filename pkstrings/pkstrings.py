@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 # pkstrings.py
-# Version 2026.10.25+
+# Version 2026.12.09+
 # by Jason Summers
 #
 # A script to decode text strings in some PKWARE executable files
@@ -178,6 +178,9 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkcfg2.04e-reg', 0xe4eff6c2)
     pks_add_new_knownfile(ctx, 'pkcfg2.04g-reg', 0x1b4feb35)
     pks_add_new_knownfile(ctx, 'pkcfg2.04-reg-french', 0x47409232)
+
+    pks_add_new_knownfile(ctx, 'pkzfind1.0', 0x5a72381d)
+    pks_add_new_knownfile(ctx, 'pkzfind1.1', 0xa4833a92)
 
 # (pks_add_new_item)
 def pks_ii(fctx, endpos, ilen, bshift, id):
@@ -641,6 +644,18 @@ def pks_init_items(ctx, fctx):
 
     if fctx.file_id=='pkcfg2.04-reg-french':
         pks_ii(fctx, 27270+56, 3702, 0, 'strings_1')
+
+    if fctx.file_id=='pkzfind1.0':
+        pks_ii(fctx, 6078+85,  1187, 3, 'usage+terms')
+        pks_ii(fctx, 6225+84,  145,  5, 'intro')
+        pks_ii(fctx, 6460+63,  197,  0, 'strings_1')
+        pks_ii(fctx, 6571+95,  142,  0, 'strings_2')
+
+    if fctx.file_id=='pkzfind1.1':
+        pks_ii(fctx, 6216+22,  1198, 3, 'usage+terms')
+        pks_ii(fctx, 6282+102, 145,  5, 'intro')
+        pks_ii(fctx, 6522+77,  197,  0, 'strings_1')
+        pks_ii(fctx, 6633+112, 145,  0, 'strings_2')
 
 # Read the header and the code image into memory.
 def pks_read_main2(ctx, fctx, inf):
