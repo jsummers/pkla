@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 # pkstrings.py
-# Version 2026.12.09+
+# Version 2026.12.17+
 # by Jason Summers
 #
 # A script to decode text strings in some PKWARE executable files
@@ -676,9 +676,9 @@ def pks_read_main2(ctx, fctx, inf):
     e_cparhdr = getu16_exeheader(ctx, fctx, 8)
     fctx.codestart = e_cparhdr*16
 
-    e_ip = getu16_exeheader(ctx, fctx, 20)
+    fctx.e_ip = getu16_exeheader(ctx, fctx, 20)
     e_cs = gets16_exeheader(ctx, fctx, 22)
-    fctx.entrypoint_rel = 16*e_cs + e_ip  # Relative to codestart
+    fctx.entrypoint_rel = 16*e_cs + fctx.e_ip # Relative to codestart
 
     if e_cblp==0:
         fctx.codeend = 512 * e_cp
@@ -773,7 +773,6 @@ def pks_on_other_execomp_detected(ctx, fctx, cmpname):
     fctx.file_id2 = 'execomp'
 
 def pks_look_for_execomp(ctx, fctx):
-    # TODO: Better PKLITE detection.
     if len(fctx.codeimage) < 15:
         return
     if fctx.codeimage[0]==0xb8 and \
@@ -799,6 +798,19 @@ def pks_look_for_execomp(ctx, fctx):
         b'\x00\x8c\xcb\x81\xc3\x00\x08\x3b':
         pks_on_other_execomp_detected(ctx, fctx, "old PKWARE method")
         return
+
+    # Check for LZEXE
+    if (fctx.entrypoint_rel+9 <= len(fctx.codeimage)) and ((fctx.e_ip==14) \
+        or (fctx.e_ip==18)):
+        teststr = b'\x06\x0e\x1f\x8b\x0e\x0c\x00\x8b'
+        if fctx.codeimage[fctx.entrypoint_rel:fctx.entrypoint_rel+8] == \
+            teststr:
+            pks_on_other_execomp_detected(ctx, fctx, "LZEXE")
+            return
+        if fctx.codeimage[fctx.entrypoint_rel+1:fctx.entrypoint_rel+9] == \
+            teststr:
+            pks_on_other_execomp_detected(ctx, fctx, "LZEXE")
+            return
 
     sigtest = fctx.exeheader[30:36]
     if sigtest==b'PKLITE' or sigtest==b'PKlite':
