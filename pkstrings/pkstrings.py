@@ -132,10 +132,10 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkunzip2.04e', 0xb886fbb4, warn1=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04e-reg', 0xc9935d06, warn2=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04g', 0xb724c756, warn1=True)
-    pks_add_new_knownfile(ctx, 'pkunzip2.04g-swmkt', 0xe2d89fba, warn2=True)
-    pks_add_new_knownfile(ctx, 'pkunzip2.04g-reg', 0x5b8838d0, warn2=True)
-    pks_add_new_knownfile(ctx, 'pkunzip2.04g-reg-swmkt', 0x7877c6dd, warn2=True)
-    pks_add_new_knownfile(ctx, 'pkunzip2.04-reg-french', 0x68e57e0c, warn2=True)
+    pks_add_new_knownfile(ctx, 'pkunzip2.04g-swmkt', 0xe2d89fba, warn1=True)
+    pks_add_new_knownfile(ctx, 'pkunzip2.04g-reg', 0x5b8838d0, warn1=True)
+    pks_add_new_knownfile(ctx, 'pkunzip2.04g-reg-swmkt', 0x7877c6dd, warn1=True)
+    pks_add_new_knownfile(ctx, 'pkunzip2.04-reg-french', 0x68e57e0c, warn1=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.06-IBM', 0x6b882239, warn2=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.50', 0xfb9a09f3, warn1=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.50-reg', 0xc9d37588, warn2=True)
@@ -480,7 +480,27 @@ def pks_init_items(ctx, fctx):
     if fctx.file_id=='pkunzip2.04g':
         pks_ii(fctx, 34373+88,  877,  0, 'strings_1')
         pks_ii(fctx, 34588+94,  152,  0, 'strings_2')
-        pks_ii(fctx, 35390+106, 815,  0, 'strings_3')
+        pks_ii(fctx, 35390+106, 814,  0, 'strings_3')
+
+    if fctx.file_id=='pkunzip2.04g-swmkt':
+        pks_ii(fctx, 34641+12,  877,  0, 'strings_1')
+        pks_ii(fctx, 34859+15,  152,  0, 'strings_2')
+        pks_ii(fctx, 35586+102, 814,  0, 'strings_3')
+
+    if fctx.file_id=='pkunzip2.04g-reg':
+        pks_ii(fctx, 35967+84,  877,  0, 'strings_1')
+        pks_ii(fctx, 36175+97,  152,  0, 'strings_2')
+        pks_ii(fctx, 37016+70,  814,  0, 'strings_3')
+
+    if fctx.file_id=='pkunzip2.04g-reg-swmkt':
+        pks_ii(fctx, 36007+32,  877,  0, 'strings_1')
+        pks_ii(fctx, 36216+44,  152,  0, 'strings_2')
+        pks_ii(fctx, 37031+43,  814,  0, 'strings_3')
+
+    if fctx.file_id=='pkunzip2.04-reg-french':
+        pks_ii(fctx, 37012+67,  1055, 0, 'strings_1')
+        pks_ii(fctx, 37310+56,  192,  0, 'strings_2')
+        pks_ii(fctx, 38155+97,  886,  0, 'strings_3')
 
     if fctx.file_id=='pkunzip2.50':
         pks_ii(fctx, 40417+21,  1458, 0, 'strings_1')
