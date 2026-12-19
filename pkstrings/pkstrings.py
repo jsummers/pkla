@@ -120,10 +120,12 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkunzip0.90', 0xa7edca44)
     pks_add_new_knownfile(ctx, 'pkunzip0.92', 0xa0bdf7d1)
     pks_add_new_knownfile(ctx, 'pkunzip1.01', 0x7423970a)
+    pks_add_new_knownfile(ctx, 'pkunzip1.01-IBM', 0x42ad55cc)
     pks_add_new_knownfile(ctx, 'pkunzip1.02', 0x9f66f20e)
     pks_add_new_knownfile(ctx, 'pkunzip1.10', 0x8a352fe4)
     pks_add_new_knownfile(ctx, 'pkunzip1.10-export', 0x4f000d45)
     pks_add_new_knownfile(ctx, 'pkunzip1.10-MS', 0x43cb5620, warn3=True)
+    pks_add_new_knownfile(ctx, 'pkunzip1.11-IBM', 0x7518aa1c, warn3=True)
     pks_add_new_knownfile(ctx, 'pkunzip1.93', 0xbe66e241, warn3=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04c', 0x50280eea, warn1=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04c-reg', 0x5d9698f3, warn2=True)
@@ -432,6 +434,14 @@ def pks_init_items(ctx, fctx):
         pks_ii(fctx, 19413+125, 142, 5, 'intro')
         pks_ii(fctx, 19776+87,  137, 0, 'strings_1')
         pks_ii(fctx, 20313+187, 614, 0, 'strings_2')
+
+    if fctx.file_id=='pkunzip1.01-IBM':
+        pks_ii(fctx, 17732+98,  438, 3, 'reg_info')
+        pks_ii(fctx, 18552+30,  730, 6, 'terms')
+        pks_ii(fctx, 19327+76,  820, 4, 'usage')
+        pks_ii(fctx, 19465+81,  142, 5, 'intro')
+        pks_ii(fctx, 20317+45,  614, 0, 'strings_2')
+        pks_ii(fctx, 20452+99,  145, 0, 'strings_1')
 
     if fctx.file_id=='pkunzip1.02':
         pks_ii(fctx, 18275+51,  438, 3, 'reg_info')
