@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 # pkstrings.py
-# Version 2026.12.17+
+# Version 2026.12.23+
 # by Jason Summers
 #
 # A script to decode text strings in some PKWARE executable files
@@ -9,6 +9,7 @@
 # Terms of use: MIT license. See COPYING.txt.
 
 import sys
+import struct
 
 default_nbytes_to_fingerprint = 16384
 
@@ -34,6 +35,7 @@ class file_context:
         fctx.items = []
         fctx.embedded_objects = []
         fctx.errmsg = ''
+        fctx.is_ext_exe = False
 
 class context:
     def __init__(ctx):
@@ -57,6 +59,10 @@ class knownfile:
 def getbyte_codeimage(ctx, fctx, offset):
     return fctx.codeimage[offset]
 
+def getu32_exeheader(ctx, fctx, offset):
+    val = (struct.unpack("<L", fctx.exeheader[offset:offset+4]))[0]
+    return val
+
 def getu16_exeheader(ctx, fctx, offset):
     val = fctx.exeheader[offset] + 256*fctx.exeheader[offset+1]
     return val
@@ -75,7 +81,14 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'zipsfx0.90', 0x2400c6f5)
     pks_add_new_knownfile(ctx, 'zipsfx0.92', 0x8f7a3dd1)
     pks_add_new_knownfile(ctx, 'zipsfx1.01', 0xaa816885)
-    # (There is no zipsfx1.02.)
+    # Caution: An OS/2 self-extractor module smaller than about 16kb
+    # (nbytes_to_fingerprint) would probably be incompatible with our
+    # fingerprinting scheme. The known files are large enough.
+    pks_add_new_knownfile(ctx, 'zipsfx1.01-OS/2-fam', 0xb13e4c2f, warn2=True)
+    pks_add_new_knownfile(ctx, 'zipsfx1.01-OS/2-prot', 0x4b1138cc, warn2=True)
+    # (There is no DOS zipsfx1.02.)
+    pks_add_new_knownfile(ctx, 'zipsfx1.02-OS/2-fam', 0x6378b1c3, warn2=True)
+    pks_add_new_knownfile(ctx, 'zipsfx1.02-OS/2-prot', 0xac645d85, warn2=True)
     pks_add_new_knownfile(ctx, 'zipsfx1.10', 0xf1ac0279, warn2=True)
     pks_add_new_knownfile(ctx, 'zipsfx1.10-export', 0x1afde3b7, warn2=True)
     pks_add_new_knownfile(ctx, 'zipsfx1.11-IBM', 0xf3008c11, warn3=True)
@@ -97,7 +110,10 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkzip0.92', 0x3d39db50)
     pks_add_new_knownfile(ctx, 'pkzip1.01', 0x6df9fa67)
     pks_add_new_knownfile(ctx, 'pkzip1.01-IBM', 0xf6c36c82)
+    pks_add_new_knownfile(ctx, 'pkzip1.01-OS/2-fam', 0xd7ab9b9b)
+    pks_add_new_knownfile(ctx, 'pkzip1.01-OS/2-prot', 0x870b9883)
     pks_add_new_knownfile(ctx, 'pkzip1.02', 0xaf358298)
+    pks_add_new_knownfile(ctx, 'pkzip1.09-OS/2-prot-IBM', 0x61709453, warn3=True)
     pks_add_new_knownfile(ctx, 'pkzip1.10', 0xbd3c0723)
     pks_add_new_knownfile(ctx, 'pkzip1.10-export', 0x16788efe)
     pks_add_new_knownfile(ctx, 'pkzip1.10-MS', 0x5a5b5ba6, warn3=True)
@@ -120,12 +136,18 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'pkunzip0.90', 0xa7edca44)
     pks_add_new_knownfile(ctx, 'pkunzip0.92', 0xa0bdf7d1)
     pks_add_new_knownfile(ctx, 'pkunzip1.01', 0x7423970a)
+    pks_add_new_knownfile(ctx, 'pkunzip1.01-export', 0x3d3e0a6e)
     pks_add_new_knownfile(ctx, 'pkunzip1.01-IBM', 0x42ad55cc)
+    pks_add_new_knownfile(ctx, 'pkunzip1.01-OS/2-fam', 0x77cacb1b, warn2=True)
+    pks_add_new_knownfile(ctx, 'pkunzip1.01-OS/2-prot', 0x933b63c9, warn2=True)
     pks_add_new_knownfile(ctx, 'pkunzip1.02', 0x9f66f20e)
+    pks_add_new_knownfile(ctx, 'pkunzip1.09-OS/2-fam-IBM', 0x35ef82b5, warn3=True)
+    pks_add_new_knownfile(ctx, 'pkunzip1.09-OS/2-prot-IBM', 0x16767fa9, warn3=True)
     pks_add_new_knownfile(ctx, 'pkunzip1.10', 0x8a352fe4)
     pks_add_new_knownfile(ctx, 'pkunzip1.10-export', 0x4f000d45)
     pks_add_new_knownfile(ctx, 'pkunzip1.10-MS', 0x43cb5620, warn3=True)
     pks_add_new_knownfile(ctx, 'pkunzip1.11-IBM', 0x7518aa1c, warn3=True)
+    pks_add_new_knownfile(ctx, 'pkunzip1.11-OS/2-prot-IBM', 0x59eef2fe, warn3=True)
     pks_add_new_knownfile(ctx, 'pkunzip1.93', 0xbe66e241, warn3=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04c', 0x50280eea, warn1=True)
     pks_add_new_knownfile(ctx, 'pkunzip2.04c-reg', 0x5d9698f3, warn2=True)
@@ -143,7 +165,9 @@ def pks_init_knownfiles(ctx):
     pks_add_new_knownfile(ctx, 'zip2exe0.90', 0x027918a9)
     pks_add_new_knownfile(ctx, 'zip2exe0.92', 0xe26b9d22)
     pks_add_new_knownfile(ctx, 'zip2exe1.01', 0xc843808c)
+    pks_add_new_knownfile(ctx, 'zip2exe1.01-OS/2-fam', 0x03744bf6, warn2=True)
     pks_add_new_knownfile(ctx, 'zip2exe1.02', 0xd7d91a43)
+    pks_add_new_knownfile(ctx, 'zip2exe1.02-OS/2-fam', 0x22858985, warn2=True)
     pks_add_new_knownfile(ctx, 'zip2exe1.10', 0xb4c5611a)
     pks_add_new_knownfile(ctx, 'zip2exe1.10-export', 0x1fcda67d)
     pks_add_new_knownfile(ctx, 'zip2exe2.04c', 0x1b4f68ed)
@@ -160,6 +184,7 @@ def pks_init_knownfiles(ctx):
     # (pkzipfix introduced in v0.92.)
     pks_add_new_knownfile(ctx, 'pkzipfix0.92', 0x3a252515)
     pks_add_new_knownfile(ctx, 'pkzipfix1.01', 0x6a1c5464)
+    pks_add_new_knownfile(ctx, 'pkzipfix1.01-OS/2-fam', 0xe7154282, warn2=True)
     # (There is no pkzipfix1.02.)
     pks_add_new_knownfile(ctx, 'pkzipfix1.10', 0x62d6ef8a)
     # (There is no unique pkzipfix1.10-export.)
@@ -327,6 +352,22 @@ def pks_init_items(ctx, fctx):
         pks_ii(fctx, 30037+23,  1188, 0, 'strings_2')
         pks_ii(fctx, 30193+12,  145,  0, 'strings_1')
 
+    if fctx.file_id=='pkzip1.01-OS/2-fam':
+        pks_ii(fctx, 42863+9,   436,  5, 'reg_info')
+        pks_ii(fctx, 43556+43,  726,  3, 'terms')
+        pks_ii(fctx, 44905+63,  1368, 6, 'usage')
+        pks_ii(fctx, 45071+48,  150,  4, 'intro')
+        pks_ii(fctx, 48197+39,  1188, 0, 'strings_2')
+        pks_ii(fctx, 48263+110, 137,  0, 'strings_1')
+
+    if fctx.file_id=='pkzip1.01-OS/2-prot':
+        pks_ii(fctx, 29462+98,  436,  5, 'reg_info')
+        pks_ii(fctx, 30263+24,  726,  3, 'terms')
+        pks_ii(fctx, 31637+19,  1368, 6, 'usage')
+        pks_ii(fctx, 31762+43,  148,  4, 'intro')
+        pks_ii(fctx, 34906+18,  1188, 0, 'strings_2')
+        pks_ii(fctx, 35045+16,  137,  0, 'strings_1')
+
     if fctx.file_id=='pkzip1.02':
         pks_ii(fctx, 26283+41,  436,  5, 'reg_info')
         pks_ii(fctx, 26985+66,  726,  3, 'terms')
@@ -434,6 +475,14 @@ def pks_init_items(ctx, fctx):
         pks_ii(fctx, 19413+125, 142, 5, 'intro')
         pks_ii(fctx, 19776+87,  137, 0, 'strings_1')
         pks_ii(fctx, 20313+187, 614, 0, 'strings_2')
+
+    if fctx.file_id=='pkunzip1.01-export':
+        pks_ii(fctx, 17664+102, 438, 3, 'reg_info')
+        pks_ii(fctx, 18491+6,   730, 6, 'terms')
+        pks_ii(fctx, 19250+68,  820, 4, 'usage')
+        pks_ii(fctx, 19383+78,  142, 5, 'intro')
+        pks_ii(fctx, 19718+65,  137, 0, 'strings_1')
+        pks_ii(fctx, 20336+84,  614, 0, 'strings_2')
 
     if fctx.file_id=='pkunzip1.01-IBM':
         pks_ii(fctx, 17732+98,  438, 3, 'reg_info')
@@ -696,11 +745,30 @@ def pks_init_items(ctx, fctx):
         pks_ii(fctx, 6522+77,  197,  0, 'strings_1')
         pks_ii(fctx, 6633+112, 145,  0, 'strings_2')
 
+def detect_ext_exe(ctx, fctx, inf):
+    #fctx.is_ext_exe = False
+    reloc_pos = getu16_exeheader(ctx, fctx, 24)
+    if reloc_pos!=64:
+        return
+    ext_hdr_pos = getu32_exeheader(ctx, fctx, 60)
+    if ext_hdr_pos<64 or ext_hdr_pos>(fctx.file_size-4):
+        return
+    #print("epos:", ext_hdr_pos)
+
+    inf.seek(ext_hdr_pos, 0)
+    tmpbytes = inf.read(4)
+    if tmpbytes[0:2]==b'NE':
+        fctx.is_ext_exe = True
+
 # Read the header and the code image into memory.
 def pks_read_main2(ctx, fctx, inf):
     inf.seek(0, 2)
     fctx.file_size = inf.tell()
     inf.seek(0, 0)
+
+    if fctx.file_size<64:
+        fctx.errmsg = "Unsupported file"
+        return
 
     fctx.exeheader = bytearray(inf.read(64))
 
@@ -729,16 +797,24 @@ def pks_read_main2(ctx, fctx, inf):
         fctx.errmsg = "Truncated EXE file"
         return
 
+    detect_ext_exe(ctx, fctx, inf)
+    if fctx.is_ext_exe:
+        fctx.codestart = 60
+        fctx.codeend = fctx.file_size
+
     fctx.codesize = fctx.codeend - fctx.codestart
+    if fctx.codesize<0:
+        fctx.codesize = 0
+    if fctx.codesize>1048576:
+        fctx.codesize = 1048576
 
     inf.seek(fctx.codestart, 0);
     fctx.codeimage = bytearray(inf.read(fctx.codeend-fctx.codestart))
-    inf.close()
 
 def pks_read_main(ctx, fctx, filename):
     try:
         inf = open(filename, "rb")
-    except:
+    except OSError:
         fctx.errmsg = "Can't read file"
         return
 
